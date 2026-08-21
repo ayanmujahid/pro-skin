@@ -226,83 +226,184 @@
 
         });
     </script>
-    <script>
-        const stripe = Stripe("{{ config('services.stripe.key') }}");
+    {{-- <script src="https://js.stripe.com/v3/"></script> --}}
 
-        let elements;
-        let clientSecret;
+<script>
+    const stripe = Stripe("{{ config('services.stripe.key') }}");
 
-        async function initializeStripe() {
+    let elements = null;
+    let clientSecret = null;
+
+    async function initializeStripe() {
+
+        try {
 
             const total = document.getElementById('cart_total').value;
 
-            const res = await fetch("/create-payment-intent", {
+            const response = await fetch("/create-payment-intent", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content
+                    "X-CSRF-TOKEN": document.querySelector(
+                        'meta[name="csrf-token"]'
+                    ).content
                 },
                 body: JSON.stringify({
                     total: total
                 })
             });
 
-            const data = await res.json();
+            const data = await response.json();
+
+            if (!response.ok || !data.clientSecret) {
+                throw new Error(
+                    data.message || "Unable to initialize payment."
+                );
+            }
+
             clientSecret = data.clientSecret;
 
             elements = stripe.elements({
-                clientSecret
+                clientSecret: clientSecret
             });
 
             const paymentElement = elements.create("payment");
+
             paymentElement.mount("#payment-element");
+
+        } catch (error) {
+
+            console.error("Stripe initialization error:", error);
+
+            document.getElementById('payment-message').innerText =
+                error.message || "Unable to initialize payment.";
+        }
+    }
+
+
+    document.getElementById('payBtn').addEventListener('click', async function () {
+
+        const button = this;
+        const message = document.getElementById('payment-message');
+        const form = document.querySelector('form');
+
+        message.innerText = "";
+
+        if (!elements) {
+            message.innerText = "Payment form is still loading. Please wait.";
+            return;
         }
 
-        initializeStripe();
-    </script>
-    <script>
-        document.getElementById('payBtn').addEventListener('click', async function() {
+        // Prevent double payment
+        button.disabled = true;
+        button.innerText = "Processing...";
 
-            const {
-                error,
-                paymentIntent
-            } = await stripe.confirmPayment({
-                elements,
-                confirmParams: {
-                    return_url: window.location.origin + "/payment-success"
-                }
+        try {
+
+            /*
+            |--------------------------------------------------------------------------
+            | CONFIRM STRIPE PAYMENT
+            |--------------------------------------------------------------------------
+            */
+
+            const result = await stripe.confirmPayment({
+                elements: elements,
+                redirect: "if_required"
             });
 
-            if (error) {
-                document.getElementById('payment-message').innerText = error.message;
+            if (result.error) {
+
+                message.innerText = result.error.message;
+
+                button.disabled = false;
+                button.innerText = "Pay now";
+
+                return;
             }
-        });
-    </script>
-    <script>
-        const {
-            paymentIntent,
-            error
-        } = await stripe.confirmPayment({
-            elements,
-            redirect: "if_required"
-        });
 
-        if (paymentIntent) {
+            const paymentIntent = result.paymentIntent;
 
-            // submit your form with payment_intent_id
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY PAYMENT INTENT
+            |--------------------------------------------------------------------------
+            */
 
-            let form = document.querySelector("form");
+            if (!paymentIntent) {
 
-            let input = document.createElement("input");
-            input.type = "hidden";
-            input.name = "payment_intent_id";
-            input.value = paymentIntent.id;
+                message.innerText =
+                    "Payment was not completed. Please try again.";
 
-            form.appendChild(input);
+                button.disabled = false;
+                button.innerText = "Pay now";
+
+                return;
+            }
+
+            if (paymentIntent.status !== "succeeded") {
+
+                message.innerText =
+                    "Payment was not completed. Status: " +
+                    paymentIntent.status;
+
+                button.disabled = false;
+                button.innerText = "Pay now";
+
+                return;
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | ADD STRIPE PAYMENT INTENT TO LARAVEL FORM
+            |--------------------------------------------------------------------------
+            */
+
+            let paymentInput = form.querySelector(
+                'input[name="payment_intent_id"]'
+            );
+
+            if (!paymentInput) {
+
+                paymentInput = document.createElement("input");
+
+                paymentInput.type = "hidden";
+                paymentInput.name = "payment_intent_id";
+
+                form.appendChild(paymentInput);
+            }
+
+            paymentInput.value = paymentIntent.id;
+
+            /*
+            |--------------------------------------------------------------------------
+            | NOW SUBMIT TO placeOrder()
+            |--------------------------------------------------------------------------
+            */
 
             form.submit();
+
+        } catch (error) {
+
+            console.error("Payment error:", error);
+
+            message.innerText =
+                error.message || "Something went wrong during payment.";
+
+            button.disabled = false;
+            button.innerText = "Pay now";
         }
-    </script>
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INITIALIZE STRIPE
+    |--------------------------------------------------------------------------
+    */
+
+    initializeStripe();
+</script>
 @endsection
 
 
