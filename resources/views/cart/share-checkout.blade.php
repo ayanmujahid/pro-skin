@@ -15,6 +15,7 @@
 
                 <form action="{{ route('place.order') }}" method="POST">
                     @csrf
+                    <input type="hidden" name="shared_token" value="{{ $token }}">
 
                     <h2 class="amiy-section-title">Contact</h2>
 
