@@ -168,13 +168,25 @@
                                     {{-- <a href="{{ route('productDetails', $product->slug) }}"> --}}
                                     <h6>{{ $product->name }}</h6>
                                     {{-- </a> --}}
-
+  @if(auth()->check() && auth()->user()->role_id == 1)
                                     <strong>${{ $product->firstVariant->price }}</strong>
 
                                     <button id="cta-btn" class="shop-btn quick-view-btn"
                                         data-product-id="{{ $product->id }}">
                                         Add to Cart
                                     </button>
+                                    @else
+                                    <strong>Login To View Price</strong>
+                                    
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark text-white w-100 mt-2"
+    >
+        Login
+    </a>
+                                    @endif
+
+
 
                                 </div>
                             </div>

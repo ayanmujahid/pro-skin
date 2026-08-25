@@ -28,6 +28,9 @@ use Illuminate\Support\Facades\Auth;
 
 // ---------------------------------------For Frontend-----------------------------------
 Route::middleware(['auth', 'is.professional'])->group(function () {
+
+});
+Route::get('/login', [IndexController::class, 'login'])->name('login');
 Route::get('/', [IndexController::class, 'index'])->name('index');
 Route::get('/blogs', [IndexController::class, 'blogs'])->name('blogs');
 Route::get('/about-us', [IndexController::class, 'aboutUs'])->name('aboutUs');
@@ -51,8 +54,6 @@ Route::get('/wishlist', [IndexController::class, 'wishlist'])->name('wishlist');
 Route::get('/professional-signup', [IndexController::class, 'professionalSignup'])->name('professionalSignup');
 Route::get('/product-search', [IndexController::class, 'search'])
     ->name('product.search');
-});
-Route::get('/login', [IndexController::class, 'login'])->name('login');
 
 
 
@@ -170,9 +171,11 @@ Route::post('/language', function (Illuminate\Http\Request $request) {
 
 
 // ---------------------------------------Professional ROUTES-----------------------------------
+    Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
+
 Route::middleware(['auth', 'is.professional'])->group(function () {
 
-    Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
+    // Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
     Route::get('/professional/cart', [ProfessionalCartController::class, 'index']);
     Route::get('/professional/cart/current', [ProfessionalCartController::class, 'current']);
     Route::get('/professional/cart/data', [ProfessionalCartController::class, 'data']);

@@ -132,14 +132,34 @@
                             <h6>{{ $featuredProduct->name }}</h6>
                         </a>
 
-                        <strong>
-                            $ {{ number_format(optional($featuredProduct->firstVariant)->price ?? 0, 2) }}
-                        </strong>
+                        @if(auth()->check() && auth()->user()->role_id == 1)
 
-                        <button class="btn btn-dark w-100 mt-2 quick-view-btn" id="cta-btn"
-                            data-product-id="{{ $featuredProduct->id }}">
-                            Add to Cart
-                        </button>
+    <strong>
+        $ {{ number_format(optional($featuredProduct->firstVariant)->price ?? 0, 2) }}
+    </strong>
+
+    <button
+        class="btn btn-dark w-100 mt-2 quick-view-btn"
+        id="cta-btn"
+        data-product-id="{{ $featuredProduct->id }}"
+    >
+        Add to Cart
+    </button>
+
+@else
+
+    <strong>
+        Login to View Price
+    </strong>
+
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark w-100 mt-2"
+    >
+        Login
+    </a>
+
+@endif
 
                     </div>
                 @endforeach
@@ -282,7 +302,7 @@
                             href="{{ route('productDetails', $upperNewProduct->slug) }}">
                             <h6>{{ $upperNewProduct->name }}</h6>
                         </a>
-
+  @if(auth()->check() && auth()->user()->role_id == 1)
                         <strong>
                             $ {{ number_format(optional($upperNewProduct->firstVariant)->price ?? 0, 2) }}
                         </strong>
@@ -291,6 +311,20 @@
                             data-product-id="{{ $upperNewProduct->id }}">
                             Add to Cart
                         </button>
+                        @else
+
+    <strong>
+        Login to View Price
+    </strong>
+
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark w-100 mt-2"
+    >
+        Login
+    </a>
+
+@endif
 
                     </div>
                 @endforeach
@@ -971,5 +1005,8 @@
             document.head.appendChild(gsapScript);
         })();
     @endverbatim
+    </script>
+    <script>
+        window.CART_MODE = "professional";
     </script>
 @endsection

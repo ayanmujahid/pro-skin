@@ -167,27 +167,60 @@ class IndexController extends Controller
     }
 
     public function productDetails($slug)
-    {
-        $product = Product::with([
-            'mainImage',
-            'gallery',
-            'variants.attributes.attribute',
-            'brand',
-            'category'
-        ])
-            ->withSum('variants as total_stock', 'stock')
-            ->withMin('variants as min_price', 'price')
-            ->where('slug', $slug)
-            ->firstOrFail();
+{
+    $product = Product::with([
+        'mainImage',
+        'gallery',
+        'variants.attributes.attribute',
+        'brand',
+        'category'
+    ])
+        ->withSum('variants as total_stock', 'stock')
+        ->withMin('variants as min_price', 'price')
+        ->where('slug', $slug)
+        ->firstOrFail();
 
-        $relatedProduct = Product::where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->limit(12)
-            ->get();
+    /*
+    |--------------------------------------------------------------------------
+    | Display-only pricing
+    |--------------------------------------------------------------------------
+    | IMPORTANT:
+    | We DO NOT modify $variant->price.
+    | This is only used for displaying pricing on the website.
+    */
 
-        return view('product-details', compact('product', 'relatedProduct'))
-            ->with('title', $product->name);
+    foreach ($product->variants as $variant) {
+
+        $actualPrice = (float) $variant->price;
+
+        if (!is_null($variant->compare_price) && $variant->compare_price > 0) {
+
+            // Normal sale pricing
+            $variant->display_original_price = (float) $variant->compare_price;
+            $variant->display_price = $actualPrice;
+
+            $variant->display_discount = round(
+                (($variant->compare_price - $actualPrice)
+                    / $variant->compare_price) * 100
+            );
+
+        } else {
+
+            // No compare price → display 20% discount
+            $variant->display_original_price = $actualPrice;
+            $variant->display_price = round($actualPrice * 0.80, 2);
+            $variant->display_discount = 20;
+        }
     }
+
+    $relatedProduct = Product::where('category_id', $product->category_id)
+        ->where('id', '!=', $product->id)
+        ->limit(12)
+        ->get();
+
+    return view('product-details', compact('product', 'relatedProduct'))
+        ->with('title', $product->name);
+}
 
 
     public function returnPolicy()
