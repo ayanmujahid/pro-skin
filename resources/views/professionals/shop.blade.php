@@ -150,7 +150,8 @@
                                 <div class="product-box">
 
                                     <div class="product-img">
-                                        <img src="{{ asset('storage/' . $product->mainImage->url) }}">
+                                        <img src="{{ $product->mainImage?->url ? asset('storage/' . $product->mainImage->url) : asset('images/placeholder-product.jpg') }}"
+                                            alt="{{ $product->name }}">
                                         <div class="hover-icons">
                                             <button class="icon-btn quick-view-btn" data-product-id="{{ $product->id }}">
                                                 <i class="bi bi-search"></i>
@@ -169,7 +170,7 @@
                                     <h6>{{ $product->name }}</h6>
                                     {{-- </a> --}}
   @if(auth()->check() && auth()->user()->role_id == 1)
-                                    <strong>${{ $product->firstVariant->price }}</strong>
+                                    <strong>${{ optional($product->firstVariant)->price ?? 'N/A' }}</strong>
 
                                     <button id="cta-btn" class="shop-btn quick-view-btn"
                                         data-product-id="{{ $product->id }}">
