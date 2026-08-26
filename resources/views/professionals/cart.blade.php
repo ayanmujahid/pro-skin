@@ -16,7 +16,8 @@
 
                 <h2>Products</h2>
 
-                <div id="cart-page-items"></div>
+                <div id="cart-page-items" data-variant-id="${item.variant_id}"></div>
+                
 
             </div>
 
@@ -33,7 +34,7 @@
                 <p class="subtotal">Subtotal : $<span id="summary-subtotal">0</span></p>
                 <p class="saving">You're saving : $<span id="summary-saving">0</span></p>
 
-                <button class="note-btn">Add a note to your order</button>
+                {{-- <button class="note-btn">Add a note to your order</button> --}}
 
                 {{-- <p class="shipping-text">
                     Shipping, taxes, and discounts will be calculated at checkout.
@@ -89,4 +90,106 @@
 @endsection
 @section('js')
     <script></script>
+    <script>
+$(document).on('click', '.remove-cart-item', function () {
+
+    const button = $(this);
+
+    const cartItem = button.closest('.cart-item');
+
+    const variantId = parseInt(
+        cartItem.attr('data-variant-id'),
+        10
+    );
+
+    console.log('REMOVING VARIANT ID:', variantId);
+
+    if (isNaN(variantId) || variantId <= 0) {
+
+        Swal.fire({
+            icon: 'error',
+            title: 'Invalid Variant',
+            text: 'The product variant ID is missing or invalid.'
+        });
+
+        return;
+    }
+
+    Swal.fire({
+        title: 'Remove Item?',
+        text: 'Are you sure you want to remove this item from your cart?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, Remove',
+        cancelButtonText: 'Cancel',
+        reverseButtons: true
+    }).then(function (result) {
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        button.prop('disabled', true);
+
+        $.ajax({
+
+            url: "{{ url('professional/cart/remove') }}",
+
+            type: "POST",
+
+            data: {
+                _token: "{{ csrf_token() }}",
+                variant_id: variantId
+            },
+
+            success: function (response) {
+
+                console.log('REMOVE RESPONSE:', response);
+
+                if (response.status === 'removed') {
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Removed!',
+                        text: 'Item removed from your cart.',
+                        timer: 1200,
+                        showConfirmButton: false
+                    });
+
+                    // Reload cart from database
+                    loadCartPage();
+
+                } else {
+
+                    button.prop('disabled', false);
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message ||
+                            'Unable to remove item.'
+                    });
+                }
+            },
+
+            error: function (xhr) {
+
+                console.log('REMOVE ERROR:', xhr.responseText);
+
+                button.prop('disabled', false);
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: xhr.responseJSON?.message ||
+                        'Unable to remove item.'
+                });
+            }
+
+        });
+
+    });
+
+});
+</script>
 @endsection

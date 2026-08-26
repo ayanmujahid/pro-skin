@@ -172,7 +172,9 @@ Route::post('/language', function (Illuminate\Http\Request $request) {
 
 // ---------------------------------------Professional ROUTES-----------------------------------
     Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
-
+Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCart']);
+    Route::get('/shared-checkout/{token}', [ProfessionalCartController::class, 'shared_checkout'])
+        ->name('share.checkout');
 Route::middleware(['auth', 'is.professional'])->group(function () {
 
     // Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
@@ -189,9 +191,7 @@ Route::middleware(['auth', 'is.professional'])->group(function () {
     Route::get('/professional/cart/data/{token}', [ProfessionalCartController::class, 'show']);
     Route::post('/professional/cart/update', [ProfessionalCartController::class, 'update']);
     Route::post('/professional/cart/remove', [ProfessionalCartController::class, 'remove']);
-    Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCart']);
-    Route::get('/shared-checkout/{token}', [ProfessionalCartController::class, 'shared_checkout'])
-        ->name('share.checkout');
+    
 });
 // ---------------------------------------Professional ROUTES-----------------------------------
 

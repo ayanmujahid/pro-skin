@@ -386,17 +386,38 @@ class ProfessionalCartController extends Controller
     }
 
     public function remove(Request $request)
-    {
-        $cart = SharedCart::where('professional_id', auth()->id())
-            ->where('status', 'active')
-            ->firstOrFail();
+{
+    $request->validate([
+        'variant_id' => 'required|integer',
+    ]);
 
-        SharedCartItem::where('shared_cart_id', $cart->id)
-            ->where('variant_id', $request->variant_id)
-            ->delete();
+    $cart = SharedCart::where('professional_id', auth()->id())
+        ->where('status', 'active')
+        ->first();
 
-        return response()->json(['status' => 'removed']);
+    if (!$cart) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Active cart not found.'
+        ], 404);
     }
+
+    $deleted = SharedCartItem::where('shared_cart_id', $cart->id)
+        ->where('variant_id', $request->variant_id)
+        ->delete();
+
+    if ($deleted === 0) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Cart item not found.'
+        ], 404);
+    }
+
+    return response()->json([
+        'status' => 'removed',
+        'message' => 'Item removed successfully.'
+    ]);
+}
 
     public function shared_checkout($token)
     {
