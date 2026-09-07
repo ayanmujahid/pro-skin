@@ -51,6 +51,16 @@ class User extends Authenticatable
         return $this->hasOne(ProfessionalProfile::class);
     }
 
+    public function professionalRejections()
+    {
+        return $this->hasMany(ProfessionalRejection::class);
+    }
+
+    public function latestProfessionalRejection()
+    {
+        return $this->hasOne(ProfessionalRejection::class)->latestOfMany();
+    }
+
     public function wishlist()
     {
         return $this->hasMany(Wishlist::class);

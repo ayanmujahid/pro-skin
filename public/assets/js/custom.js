@@ -337,86 +337,140 @@ function updateCart(id, qty) {
 
 function loadCartPage() {
 
-  if (window.CART_MODE === 'professional') {
+    if (window.CART_MODE === 'professional') {
 
-    $.get('/professional/cart/current', function (res) {
+        $.get('/professional/cart/current', function (res) {
 
-      console.log("PAGE CART RESPONSE:", res);
+            console.log("PAGE CART RESPONSE:", res);
 
-      let html = '';
-      let total = 0;
+            let html = '';
+            let total = 0;
 
-      let discountPercent = parseFloat(res.discount_percent || 0);
+            let discountPercent = parseFloat(res.discount_percent || 0);
 
-      if (!res.items || res.items.length === 0) {
-        $('#cart-page-items').html('<p>Your cart is empty</p>');
-        $('#summary-subtotal').text('0');
-        $('#summary-saving').text('0');
-        return;
-      }
+            if (!res.items || res.items.length === 0) {
 
-      res.items.forEach(item => {
+                $('#cart-page-items').html(`
+                    <div class="empty-cart">
+                        <i class="ti ti-shopping-cart-off"></i>
+                        <h3>Your Cart Is Empty</h3>
+                        <p>There are no products in your shopping cart.</p>
+                    </div>
+                `);
 
-        let price = parseFloat(item.product.price || 0);
-        let itemTotal = price * item.quantity;
+                $('#summary-subtotal').text('0.00');
+                $('#summary-saving').text('0.00');
+                $('#summary-final-total').text('0.00');
 
-        total += itemTotal;
+                return;
+            }
 
-        html += `
-      <div class="cart-item">
-        <div class="cart-item-inner">
+            res.items.forEach(item => {
 
-          <img src="${item.product.main_image ? '/storage/' + item.product.main_image : '/images/no-image.png'}">
+                let price = parseFloat(item.product.price || 0);
+                let itemTotal = price * item.quantity;
 
-          <div class="cart-details">
+                total += itemTotal;
 
-            <h3>${item.product.name}</h3>
-            <p class="price">$${price}</p>
+                html += `
+                    <div class="cart-item" data-variant-id="${item.variant_id}">
 
-            <div class="quantity-box">
-              <button class="qty-minus" data-id="${item.variant_id}">-</button>
-              <span class="qty-value">${item.quantity}</span>
-              <button class="qty-plus" data-id="${item.variant_id}">+</button>
-            </div>
+                        <div class="cart-item-inner">
 
-            <p class="total">
-              Total: <span class="bold">$${itemTotal.toFixed(2)}</span>
-            </p>
+                            <img src="${
+                                item.product.main_image
+                                    ? '/storage/' + item.product.main_image
+                                    : '/images/no-image.png'
+                            }">
 
-          </div>
+                            <div class="cart-details">
 
-        </div>
-      </div>
-    `;
-      });
+                                <h3>${item.product.name}</h3>
 
-      if (res.status === 'locked') {
+                                <p class="price">
+                                    $${price.toFixed(2)}
+                                </p>
 
-        $('.apply-points-btn').prop('disabled', true);
+                                <div class="quantity-box">
 
-        $('.remove-points-btn').prop('disabled', true);
+                                    <button
+                                        class="qty-minus"
+                                        data-id="${item.variant_id}">
+                                        -
+                                    </button>
 
-        $('#use-points').prop('disabled', true);
+                                    <span class="qty-value">
+                                        ${item.quantity}
+                                    </span>
 
-        $('#generate-link-btn').prop('disabled', true)
-          .text('Cart Locked');
-      }
+                                    <button
+                                        class="qty-plus"
+                                        data-id="${item.variant_id}">
+                                        +
+                                    </button>
 
-      // 💡 APPLY DISCOUNT HERE
-      let discountAmount = (total * discountPercent) / 100;
-      let finalTotal = total - discountAmount;
+                                </div>
 
-      $('#cart-page-items').html(html);
+                                <p class="total">
+                                    Total:
+                                    <span class="bold">
+                                        $${itemTotal.toFixed(2)}
+                                    </span>
+                                </p>
 
-      $('#summary-subtotal').text(total.toFixed(2));
+                                <button
+                                    type="button"
+                                    class="remove-cart-item">
 
-      $('#summary-saving').text(discountAmount.toFixed(2));
+                                    <i class="ti ti-trash"></i>
+                                    Remove
 
-      $('#summary-final-total').text(finalTotal.toFixed(2));
+                                </button>
 
-      $('#discount-percent').text(discountPercent + '%');
+                            </div>
 
-    });
+                        </div>
+
+                    </div>
+                `;
+            });
+
+            if (res.status === 'locked') {
+
+                $('.apply-points-btn').prop('disabled', true);
+
+                $('.remove-points-btn').prop('disabled', true);
+
+                $('#use-points').prop('disabled', true);
+
+                $('#generate-link-btn')
+                    .prop('disabled', true)
+                    .text('Cart Locked');
+            }
+
+            let discountAmount =
+                (total * discountPercent) / 100;
+
+            let finalTotal =
+                total - discountAmount;
+
+            $('#cart-page-items').html(html);
+
+            $('#summary-subtotal')
+                .text(total.toFixed(2));
+
+            $('#summary-saving')
+                .text(discountAmount.toFixed(2));
+
+            $('#summary-final-total')
+                .text(finalTotal.toFixed(2));
+
+            $('#discount-percent')
+                .text(discountPercent + '%');
+
+        });
+
+    
 
   } else {
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
+use App\Models\Blog;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -47,11 +48,17 @@ class IndexController extends Controller
 
         // Featured products
         $featuredProducts = Product::where('is_featured', 0)->take(12)->get();
+        $blogs = Blog::published()
+            ->with('featuredImage')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
 
         return view('index', compact(
             'upperNewProducts',
             'lowerNewProducts',
-            'featuredProducts'
+            'featuredProducts',
+            'blogs'
         ))->with('title', 'Home');
     }
 
@@ -74,7 +81,26 @@ class IndexController extends Controller
 
     public function blogs()
     {
-        return view('blogs')->with('title', 'Blogs');
+        $blogs = Blog::published()
+            ->with('featuredImage')
+            ->latest('published_at')
+            ->paginate(9);
+
+        return view('blogs', compact('blogs'))->with('title', 'Blogs');
+    }
+
+    public function blog(Blog $blog)
+    {
+        abort_unless($blog->status === 'published' && $blog->published_at?->isPast(), 404);
+
+        $blog->load('featuredImage');
+        $relatedBlogs = Blog::published()
+            ->where('id', '!=', $blog->id)
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        return view('blog-detail', compact('blog', 'relatedBlogs'))->with('title', $blog->title);
     }
 
     public function cart()
@@ -167,27 +193,60 @@ class IndexController extends Controller
     }
 
     public function productDetails($slug)
-    {
-        $product = Product::with([
-            'mainImage',
-            'gallery',
-            'variants.attributes.attribute',
-            'brand',
-            'category'
-        ])
-            ->withSum('variants as total_stock', 'stock')
-            ->withMin('variants as min_price', 'price')
-            ->where('slug', $slug)
-            ->firstOrFail();
+{
+    $product = Product::with([
+        'mainImage',
+        'gallery',
+        'variants.attributes.attribute',
+        'brand',
+        'category'
+    ])
+        ->withSum('variants as total_stock', 'stock')
+        ->withMin('variants as min_price', 'price')
+        ->where('slug', $slug)
+        ->firstOrFail();
 
-        $relatedProduct = Product::where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
-            ->limit(12)
-            ->get();
+    /*
+    |--------------------------------------------------------------------------
+    | Display-only pricing
+    |--------------------------------------------------------------------------
+    | IMPORTANT:
+    | We DO NOT modify $variant->price.
+    | This is only used for displaying pricing on the website.
+    */
 
-        return view('product-details', compact('product', 'relatedProduct'))
-            ->with('title', $product->name);
+    foreach ($product->variants as $variant) {
+
+        $actualPrice = (float) $variant->price;
+
+        if (!is_null($variant->compare_price) && $variant->compare_price > 0) {
+
+            // Normal sale pricing
+            $variant->display_original_price = (float) $variant->compare_price;
+            $variant->display_price = $actualPrice;
+
+            $variant->display_discount = round(
+                (($variant->compare_price - $actualPrice)
+                    / $variant->compare_price) * 100
+            );
+
+        } else {
+
+            // No compare price → display 20% discount
+            $variant->display_original_price = $actualPrice;
+            $variant->display_price = round($actualPrice * 0.80, 2);
+            $variant->display_discount = 20;
+        }
     }
+
+    $relatedProduct = Product::where('category_id', $product->category_id)
+        ->where('id', '!=', $product->id)
+        ->limit(12)
+        ->get();
+
+    return view('product-details', compact('product', 'relatedProduct'))
+        ->with('title', $product->name);
+}
 
 
     public function returnPolicy()
@@ -212,7 +271,9 @@ class IndexController extends Controller
         // Brand from query string
         $brandSlug = request('brand');
 
-        $productsQuery = Product::query()->withMin('variants', 'price');
+        $productsQuery = Product::query()
+            ->with(['mainImage', 'category', 'firstVariant'])
+            ->withMin('variants', 'price');
 
         $categories = ProductCategory::withCount('products')->get();
 
@@ -262,6 +323,16 @@ class IndexController extends Controller
 
                 $productsQuery->where('brand_id', $brand->id);
             }
+        }
+
+        if (request()->boolean('deals')) {
+            $categoryName = 'Deals';
+            $productsQuery->whereHas('variants', function ($query) {
+                $query->whereNotNull('compare_price')
+                    ->whereColumn('compare_price', '>', 'price');
+            });
+        } elseif (request()->boolean('new_arrivals')) {
+            $categoryName = 'New Arrivals';
         }
 
         /*
@@ -339,6 +410,25 @@ class IndexController extends Controller
             'category',
             'firstVariant'
         ]);
+
+        if ($request->filled('slug')) {
+            $products->whereHas('category', function ($query) use ($request) {
+                $query->where('slug', $request->slug);
+            });
+        }
+
+        if ($request->filled('brand')) {
+            $products->whereHas('brand', function ($query) use ($request) {
+                $query->where('slug', $request->brand);
+            });
+        }
+
+        if ($request->boolean('deals')) {
+            $products->whereHas('variants', function ($query) {
+                $query->whereNotNull('compare_price')
+                    ->whereColumn('compare_price', '>', 'price');
+            });
+        }
 
         // CATEGORY FILTER
         if ($request->categories) {
@@ -425,9 +515,58 @@ class IndexController extends Controller
 
     public function professionalSignup()
     {
-        $types = config('professional.types');
+        return view('professional-landing')->with('title', 'Professionals');
+    }
 
-        return view('professional-signup', compact('types'))->with('title', 'Professional Signup');
+    public function professionalRegistration()
+    {
+        $types = config('professional.types');
+        $states = config('professional.states');
+
+        return view('professional-signup', compact('types', 'states'))
+            ->with('title', 'Professional Signup');
+    }
+
+    public function professionalRegistrationSuccess()
+    {
+        return view('professional-registration-success')->with('title', 'Registration Received');
+    }
+
+    public function professionalReapplicationSuccess()
+    {
+        return view('professional-reapplication-success')->with('title', 'Application Resubmitted');
+    }
+
+    public function professionalLogin()
+    {
+        return view('professionals.login')->with('title', 'Professional Login');
+    }
+
+    public function professionalApplication()
+    {
+        $user = \App\Models\User::with(['professionalProfile', 'latestProfessionalRejection'])
+            ->findOrFail(auth()->id());
+
+        abort_unless($user->isProfessional(), 403);
+
+        return view('professionals.application', compact('user'))
+            ->with('title', 'Professional Application');
+    }
+
+    public function professionalReapply()
+    {
+        $user = \App\Models\User::with(['professionalProfile', 'latestProfessionalRejection'])
+            ->findOrFail(auth()->id());
+
+        abort_unless($user->verified_status === 2 && $user->professionalProfile, 403);
+
+        $types = config('professional.types');
+        $states = config('professional.states');
+        $reapply = true;
+        $rejection = $user->latestProfessionalRejection;
+
+        return view('professional-signup', compact('types', 'states', 'user', 'reapply', 'rejection'))
+            ->with('title', 'Reapply for Professional Account');
     }
 
     public function search(Request $request)

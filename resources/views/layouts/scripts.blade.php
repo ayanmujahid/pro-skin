@@ -184,7 +184,7 @@
 
         if (window.innerWidth >= 992) {
 
-            document.querySelectorAll('.dropdown-toggle').forEach(function(el) {
+            document.querySelectorAll('#brandsDropdown').forEach(function(el) {
 
                 el.addEventListener('click', function(e) {
                     e.preventDefault(); // prevent dropdown click behavior on desktop

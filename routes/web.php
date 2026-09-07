@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Backend\{AdminController, ProfileController, CouponController, ReviewController, BrandController, WishlistController, CheckoutController, CartController, DashboardController, ProductController, NewsletterController, InquiryController, OrderController, ProductCategoryController, ProductSubCategoryController, ProfessionalController, UserController};
+use App\Http\Controllers\Backend\{AdminController, ProfileController, CouponController, ReviewController, BrandController, BlogController, WishlistController, CheckoutController, CartController, DashboardController, ProductController, NewsletterController, InquiryController, OrderController, ProductCategoryController, ProductSubCategoryController, ProfessionalController, UserController};
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Frontend\IndexController;
 use App\Http\Controllers\Frontend\CouponFrontendController;
@@ -27,9 +27,13 @@ use Illuminate\Support\Facades\Auth;
 // });
 
 // ---------------------------------------For Frontend-----------------------------------
-Route::middleware(['auth', 'is.professional'])->group(function () {
+Route::middleware('auth')->group(function () {
+
+});
+Route::get('/login', [IndexController::class, 'login'])->name('login');
 Route::get('/', [IndexController::class, 'index'])->name('index');
 Route::get('/blogs', [IndexController::class, 'blogs'])->name('blogs');
+Route::get('/blog/{blog:slug}', [IndexController::class, 'blog'])->name('blog.show');
 Route::get('/about-us', [IndexController::class, 'aboutUs'])->name('aboutUs');
 Route::get('/cart', [IndexController::class, 'cart'])->name('cart');
 Route::get('/contact-us', [IndexController::class, 'contactUs'])->name('contactUs');
@@ -49,10 +53,15 @@ Route::get('/terms-and-conditions', [IndexController::class, 'termsAndConditions
 Route::get('/testimonials', [IndexController::class, 'testimonials'])->name('testimonials');
 Route::get('/wishlist', [IndexController::class, 'wishlist'])->name('wishlist');
 Route::get('/professional-signup', [IndexController::class, 'professionalSignup'])->name('professionalSignup');
+Route::get('/professional-registration', [IndexController::class, 'professionalRegistration'])
+    ->name('professionalRegistration.form');
+Route::get('/professional-registration/success', [IndexController::class, 'professionalRegistrationSuccess'])
+    ->name('professionalRegistration.success');
+Route::get('/professional-reapplication/success', [IndexController::class, 'professionalReapplicationSuccess'])
+    ->name('professionalReapplication.success');
+Route::get('/professional-login', [IndexController::class, 'professionalLogin'])->name('professionalLogin');
 Route::get('/product-search', [IndexController::class, 'search'])
     ->name('product.search');
-});
-Route::get('/login', [IndexController::class, 'login'])->name('login');
 
 
 
@@ -147,6 +156,14 @@ Route::get('/logout', [UserController::class, 'logout'])->name('logout');
 
 // ---------------------------------------PROFESSIONAL AUTH LOGIN-----------------------------------
 Route::post('professional-registration', [ProfessionalController::class, 'professionalRegistration'])->name('professionalRegistration');
+Route::middleware(['auth', 'is.professional'])->group(function () {
+    Route::get('/professional/application', [IndexController::class, 'professionalApplication'])
+        ->name('professional.application');
+    Route::get('/professional/reapply', [IndexController::class, 'professionalReapply'])
+        ->name('professional.reapply');
+    Route::post('/professional/reapply', [ProfessionalController::class, 'professionalReapply'])
+        ->name('professional.reapply.submit');
+});
 // ---------------------------------------PROFESSIONAL AUTH LOGIN-----------------------------------
 
 // ---------------------------------------Frontend Form Submit-----------------------------------
@@ -170,9 +187,15 @@ Route::post('/language', function (Illuminate\Http\Request $request) {
 
 
 // ---------------------------------------Professional ROUTES-----------------------------------
+Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
+Route::middleware(['auth', 'is.professional'])->group(function () {
+});
+Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCart']);
+    Route::get('/shared-checkout/{token}', [ProfessionalCartController::class, 'shared_checkout'])
+        ->name('share.checkout');
 Route::middleware(['auth', 'is.professional'])->group(function () {
 
-    Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
+    // Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
     Route::get('/professional/cart', [ProfessionalCartController::class, 'index']);
     Route::get('/professional/cart/current', [ProfessionalCartController::class, 'current']);
     Route::get('/professional/cart/data', [ProfessionalCartController::class, 'data']);
@@ -186,9 +209,7 @@ Route::middleware(['auth', 'is.professional'])->group(function () {
     Route::get('/professional/cart/data/{token}', [ProfessionalCartController::class, 'show']);
     Route::post('/professional/cart/update', [ProfessionalCartController::class, 'update']);
     Route::post('/professional/cart/remove', [ProfessionalCartController::class, 'remove']);
-    Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCart']);
-    Route::get('/shared-checkout/{token}', [ProfessionalCartController::class, 'shared_checkout'])
-        ->name('share.checkout');
+    
 });
 // ---------------------------------------Professional ROUTES-----------------------------------
 
@@ -258,11 +279,8 @@ Route::prefix('admin')
         | Professional Approvals
         |---------------------------------
         */
-        Route::post('/professional/{id}/approve', [AdminController::class, 'approve'])
-            ->name('professional.approve');
-
-        Route::post('/professional/{id}/reject', [AdminController::class, 'reject'])
-            ->name('professional.reject');
+        Route::post('/professional/{id}/status', [AdminController::class, 'updateProfessionalStatus'])
+            ->name('professional.status');
 
         /*
         |---------------------------------
@@ -290,6 +308,8 @@ Route::prefix('admin')
         Route::resource('product-subcategories', ProductSubCategoryController::class);
 
         Route::resource('brands', BrandController::class);
+
+        Route::resource('blogs', BlogController::class);
 
         Route::resource('licenses', ProfessionalController::class);
 

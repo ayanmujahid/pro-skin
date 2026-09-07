@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ProfessionalApprovedMail;
+use App\Mail\ProfessionalPendingMail;
 use App\Mail\ProfessionalRejectedMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +13,8 @@ use App\Models\Admin;
 use App\Models\ProfessionalRejection;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -138,43 +142,65 @@ class AdminController extends Controller
     }
 
 
-    public function approve($id)
+    public function updateProfessionalStatus(Request $request, $id)
     {
-        $user = User::findOrFail($id);
+        $user = User::where('role_id', User::ROLE_PROFESSIONAL)->findOrFail($id);
 
-        $user->update([
-            'verified_status' => 1
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['pending', 'approved', 'rejected'])],
+            'reason' => [
+                Rule::requiredIf(fn () => $request->input('status') === 'rejected'),
+                'nullable',
+                'string',
+                'max:5000',
+            ],
         ]);
 
-        // Resolve any rejection
-        ProfessionalRejection::where('user_id', $id)
-            ->update(['is_resolved' => 1]);
+        $statusMap = ['pending' => 0, 'approved' => 1, 'rejected' => 2];
+        $newStatus = $statusMap[$validated['status']];
+        $currentStatus = (int) $user->verified_status;
+        $newReason = trim($validated['reason'] ?? '');
+        $currentReason = trim((string) $user->latestProfessionalRejection?->reason);
+        $reasonChanged = $newStatus === 2 && $newReason !== $currentReason;
 
-        return back()->with('success', 'Professional approved successfully.');
-    }
+        if ($currentStatus === $newStatus && !$reasonChanged) {
+            return back()->with('notify_success', 'Application is already ' . ucfirst($validated['status']) . '.');
+        }
 
-    public function reject(Request $request, $id)
-    {
-        $request->validate([
-            'reason' => 'required|string'
-        ]);
+        DB::transaction(function () use ($user, $newStatus, $newReason, $currentStatus) {
+            if ($currentStatus !== $newStatus) {
+                $user->update(['verified_status' => $newStatus]);
+            }
 
-        $user = User::findOrFail($id);
+            if ($newStatus === 2) {
+                ProfessionalRejection::where('user_id', $user->id)
+                    ->where('is_resolved', false)
+                    ->update(['is_resolved' => true]);
 
-        $user->update([
-            'verified_status' => 2
-        ]);
+                ProfessionalRejection::create([
+                    'user_id' => $user->id,
+                    'reason' => $newReason,
+                    'is_resolved' => false,
+                ]);
+            } else {
+                ProfessionalRejection::where('user_id', $user->id)
+                    ->where('is_resolved', false)
+                    ->update(['is_resolved' => true]);
+            }
+        });
 
-        // Store rejection
-        ProfessionalRejection::create([
-            'user_id' => $id,
-            'reason' => $request->reason,
-            'is_resolved' => 0
-        ]);
+        if ($newStatus === 1) {
+            Mail::to($user->email)->queue(new ProfessionalApprovedMail($user));
+        } elseif ($newStatus === 2) {
+            Mail::to($user->email)->queue(new ProfessionalRejectedMail($user, $newReason));
+        } elseif ($newStatus === 0) {
+            Mail::to($user->email)->queue(new ProfessionalPendingMail($user));
+        }
 
-        // Send email
-        Mail::to($user->email)->send(new ProfessionalRejectedMail($user, $request->reason));
+        $message = $currentStatus === $newStatus
+            ? 'Professional application rejection reason updated successfully.'
+            : 'Professional application status updated to ' . ucfirst($validated['status']) . '.';
 
-        return back()->with('error', 'Professional rejected.');
+        return back()->with('notify_success', $message);
     }
 }

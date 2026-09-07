@@ -60,7 +60,9 @@ class ProfessionalIndexController extends Controller
         // Brand from query string
         $brandSlug = request('brand');
 
-        $productsQuery = Product::query()->withMin('variants', 'price');
+        $productsQuery = Product::query()
+            ->with(['mainImage', 'category', 'firstVariant'])
+            ->withMin('variants', 'price');
 
         $categories = ProductCategory::withCount('products')->get();
 
@@ -86,7 +88,7 @@ class ProfessionalIndexController extends Controller
 
                 if ($subSlug) {
 
-                    $productsQuery->whereHas('subcategory', function ($query) use ($subSlug) {
+                    $productsQuery->whereHas('subCategory', function ($query) use ($subSlug) {
 
                         $query->where('slug', $subSlug);
                     });

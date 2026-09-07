@@ -48,6 +48,10 @@ class UserController extends Controller
             return back()->with('notify_error', 'Invalid credentials, please try again.');
         }
 
+        if ($request->input('login_context') === 'professional' && !$user->isProfessional()) {
+            return back()->with('notify_error', 'These credentials belong to a consumer account.');
+        }
+
         /*
     |------------------------------------------
     | CUSTOMER LOGIN
@@ -66,7 +70,7 @@ class UserController extends Controller
     | PROFESSIONAL LOGIN
     |------------------------------------------
     */
-        if ($user->role_id == 1) {
+        if ($user->isProfessional()) {
 
             if ($user->verified_status == 1) {
 
@@ -76,12 +80,15 @@ class UserController extends Controller
                     ->with('notify_success', 'You are logged in as Professional!');
             }
 
+            Auth::login($user);
+
             if ($user->verified_status == 0) {
-                return back()->with('notify_error', 'Your application is still pending.');
+                return redirect()->route('professional.application')
+                    ->with('notify_success', 'Your application is pending review.');
             }
 
             if ($user->verified_status == 2) {
-                return back()->with('notify_error', 'Admin has rejected your application. Check your inbox for the reason.');
+                return redirect()->route('professional.application');
             }
         }
 

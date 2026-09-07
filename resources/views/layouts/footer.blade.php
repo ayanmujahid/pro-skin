@@ -133,6 +133,7 @@
 
                         <p id="modal-short-description" class="qv-desc"></p>
                         <div id="modal-description" class="qv-desc"></div>
+                        @if (auth()->check() && auth()->user()->role_id == 1)
 
                         <hr class="qv-divider">
 
@@ -140,33 +141,78 @@
 
                         <hr class="qv-divider">
 
-                        <div class="qv-bottom-row">
-                            <div>
-                                <div class="section-label">Quantity</div>
-                                <div class="qty-row">
-                                    <button class="qty-btn" id="qtyMinus" aria-label="Decrease quantity">
-                                        <i class="ti ti-minus"></i>
-                                    </button>
-                                    <input class="qty-input" type="number" id="qty" value="1"
-                                        min="1" max="99" readonly>
-                                    <button class="qty-btn" id="qtyPlus" aria-label="Increase quantity">
-                                        <i class="ti ti-plus"></i>
-                                    </button>
+                            <div class="qv-bottom-row">
+
+                                <div>
+                                    <div class="section-label">Quantity</div>
+
+                                    <div class="qty-row">
+                                        <button class="qty-btn" id="qtyMinus">
+                                            <i class="ti ti-minus"></i>
+                                        </button>
+
+                                        <input class="qty-input" type="number" id="qty" value="1"
+                                            min="1" max="99" readonly>
+
+                                        <button class="qty-btn" id="qtyPlus">
+                                            <i class="ti ti-plus"></i>
+                                        </button>
+                                    </div>
                                 </div>
+
+                                <div class="text-end">
+                                    <div class="section-label">Price</div>
+
+                                    <div class="qv-price">
+                                        $ <span id="modal-price"></span>
+                                    </div>
+                                </div>
+
                             </div>
-                            <div class="text-end">
-                                <div class="section-label">Price</div>
-                                <div class="qv-price">$ <span id="modal-price"></span></div>
+                        @else
+                            <div class="qv-bottom-row">
+
+                                <div>
+                                    <div class="section-label">Quantity</div>
+
+                                    <div class="qty-row">
+                                        <button class="qty-btn" disabled>
+                                            <i class="ti ti-minus"></i>
+                                        </button>
+
+                                        <input class="qty-input" type="number" value="1" disabled>
+
+                                        <button class="qty-btn" disabled>
+                                            <i class="ti ti-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="text-end">
+                                    <div class="section-label">Price</div>
+
+                                    <div class="qv-price">
+                                        Login to view prices
+                                    </div>
+                                </div>
+
                             </div>
-                        </div>
+                        @endif
 
                         <div class="qv-cta">
-                            <button id="add-to-cart-btn" class="btn-cart">
-                                <i class="ti ti-shopping-cart"></i> Add to cart
-                            </button>
-                            <button class="btn-wish wishlist-btn mt-2" aria-label="Add to wishlist">
-                                <i class="ti ti-heart"></i>
-                            </button>
+
+                            @if (auth()->check() && auth()->user()->role_id == 1)
+                                <button id="add-to-cart-btn" class="btn-cart">
+                                    <i class="ti ti-shopping-cart"></i>
+                                    Add to cart
+                                </button>
+                            @else
+                                <button type="button" class="btn-cart" disabled>
+                                    <i class="ti ti-lock"></i>
+                                    Login to view prices
+                                </button>
+                            @endif
+
                         </div>
 
                         <!-- Product Detail Button -->
@@ -184,7 +230,5 @@
 </div>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
-<script>
-    
-</script>
+<script></script>
 </body>

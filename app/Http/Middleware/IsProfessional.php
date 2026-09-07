@@ -15,7 +15,9 @@ class IsProfessional
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || auth()->user()->role_id != 1) {
+        if (!auth()->check()
+            || auth()->user()->role_id != 1
+            || (int) auth()->user()->verified_status !== 1) {
             abort(403);
         }
 

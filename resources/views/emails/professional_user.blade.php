@@ -10,7 +10,7 @@
 
     <div style="max-width:600px; margin:auto; background:#fff; padding:30px; border-radius:6px;">
 
-        <h2 style="margin-top:0;">Thank You for Registering</h2>
+        <h2 style="margin-top:0;">Thank You for Registering!</h2>
 
         <p>Hello {{ $user->name }},</p>
 
@@ -19,13 +19,11 @@
         </p>
 
         <p>
-            Your account has been successfully submitted and is currently <strong>pending approval</strong> from our
-            admin team.
+            Your registration was successfully received and your professional account is currently <strong>pending review</strong>.
         </p>
 
         <p>
-            Once your professional credentials are verified, you will receive another email confirming your account
-            activation.
+            Our team will review your information, and you will receive an email notification with the outcome in approximately <strong>48–72 hours</strong>.
         </p>
 
         <br>

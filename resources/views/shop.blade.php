@@ -129,7 +129,11 @@
                     </form>
 
                     <!-- GRID -->
-                    <div class="row g-4" id="productsWrapper">
+                    <div class="row g-4" id="productsWrapper"
+                        data-slug="{{ $slug }}"
+                        data-brand="{{ $brandSlug }}"
+                        data-deals="{{ request('deals') ? 1 : 0 }}"
+                        data-new-arrivals="{{ request('new_arrivals') ? 1 : 0 }}">
 
                         @include('partials.shop-products', ['products' => $products])
 
@@ -451,7 +455,11 @@
                     data: {
                         categories: categories,
                         brands: brands,
-                        sort: sort
+                        sort: sort,
+                        slug: wrapper.data('slug'),
+                        brand: wrapper.data('brand'),
+                        deals: wrapper.data('deals'),
+                        new_arrivals: wrapper.data('new-arrivals')
                     },
 
                     success: function(response) {

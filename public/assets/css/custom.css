@@ -1,5 +1,6 @@
 body {
   font-family: "Urbanist", sans-serif !important;
+  text-transform: capitalize;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
@@ -52,6 +53,61 @@ html {
 
 .nav-link:hover {
   color: #ddbea9 !important;
+}
+
+.utility-nav {
+  min-height: 38px;
+  background: #fef9f2;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.utility-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.utility-nav a {
+  color: #171717;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.utility-nav a:hover {
+  color: #ddbea9;
+}
+
+.account-toggle {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.account-toggle::after {
+  margin-left: 0.35rem;
+}
+
+.account-menu {
+  min-width: 12rem;
+  margin-top: 0 !important;
+  padding: 0.45rem 0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.1);
+}
+
+.navbar .account-menu.show {
+  max-height: 400px;
+  opacity: 1;
+  visibility: visible;
+}
+
+.account-menu .dropdown-item {
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
 }
 
 p {
@@ -139,7 +195,7 @@ header {
 }
 
 .navbar-brand img {
-  height: 70px;
+  height: 76px;
   /* control logo size */
   width: auto;
   /* keep aspect ratio */
@@ -1283,7 +1339,7 @@ section.extra-feature-category.py-5 {
   }
 
   .navbar-brand img {
-    height: 40px;
+    height: 44px;
   }
 
   /* Mobile icons fixed on right */

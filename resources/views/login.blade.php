@@ -2,12 +2,15 @@
 @section('content')
  <section class="collection-banner text-center">
     <h2>ACCOUNT</h2>
-    <p>Home /Professional Login</p>
+    <p>Home / Consumer Login</p>
 </section>
 
 
 <section>
-    <div class="account">
+    <div class="account account-page">
+    <div class="account-heading">
+        <h1>Consumer Login</h1>
+    </div>
     <form action="{{route('loginSubmit')}}" method="POST">
         @csrf
         <input type="email" name="email" placeholder="Email" required>
@@ -28,7 +31,35 @@
 @endsection
 @section('css')
     <style type="text/css">
-        /*in page css here*/
+        .account-page {
+            flex-direction: column;
+            gap: 2rem;
+            padding: 4rem 1.5rem;
+        }
+
+        .account-page .account-heading,
+        .account-page form {
+            width: min(100%, 834px);
+        }
+
+        .account-page form {
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 600px) {
+            .account-page {
+                padding: 2.5rem 1rem;
+            }
+
+            .account-page form {
+                padding: 1.5rem;
+            }
+
+            .account-page .account-links {
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+        }
     </style>
 @endsection
 @section('js')

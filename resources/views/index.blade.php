@@ -2,30 +2,35 @@
 @section('content')
     <!-- Hero Section -->
     <section class="hero-section d-flex align-items-center">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-6 col-md-8 text-center hero-box">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8 text-center hero-box">
 
-                    <small class="d-block mb-2 text-muted">SKIN-ESSENTIALS</small>
+                <small class="d-block mb-2 text-muted">
+                    PROFESSIONAL SKINCARE ESSENTIALS
+                </small>
 
+                <h1 class="fw-bold">
+                    Professional Skincare Solutions for Healthier, Radiant Skin
+                </h1>
 
-                    <h1 class="fw-bold">
-                        Let your Skin Breathe with this Light Moisturizer
-                    </h1>
+                <p class="mt-3 text-muted">
+                    Discover premium professional skincare products formulated to
+                    support advanced skin care routines, enhance skin hydration,
+                    and deliver visible, long-lasting results for beauty and
+                    skincare professionals.
+                </p>
 
-                    <p class="mt-3 text-muted">
-                        Nullam a ultrices ipsum. Curabitur justo augue, volutpat sed dui.
-                        Quisque vehicula augue faucibus justo.
-                    </p>
+                <a href="{{ route('professional.shop') }}"
+                   id="cta-btn"
+                   class="btn btn-dark mt-3 px-4 py-2">
+                    Explore Professional Products
+                </a>
 
-                    <a href="#" id="cta-btn" class="btn btn-dark mt-3 px-4 py-2">
-                        Explore More
-                    </a>
-
-                </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
     <!-- Hero Section -->
 
     <section class="category-section py-5 text-center">
@@ -132,14 +137,34 @@
                             <h6>{{ $featuredProduct->name }}</h6>
                         </a>
 
-                        <strong>
-                            $ {{ number_format(optional($featuredProduct->firstVariant)->price ?? 0, 2) }}
-                        </strong>
+                        @if(auth()->check() && auth()->user()->role_id == 1)
 
-                        <button class="btn btn-dark w-100 mt-2 quick-view-btn" id="cta-btn"
-                            data-product-id="{{ $featuredProduct->id }}">
-                            Add to Cart
-                        </button>
+    <strong>
+        $ {{ number_format(optional($featuredProduct->firstVariant)->price ?? 0, 2) }}
+    </strong>
+
+    <button
+        class="btn btn-dark w-100 mt-2 quick-view-btn"
+        id="cta-btn"
+        data-product-id="{{ $featuredProduct->id }}"
+    >
+        Add to Cart
+    </button>
+
+@else
+
+    <strong>
+        Login to View Price
+    </strong>
+
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark w-100 mt-2"
+    >
+        Login
+    </a>
+
+@endif
 
                     </div>
                 @endforeach
@@ -282,7 +307,7 @@
                             href="{{ route('productDetails', $upperNewProduct->slug) }}">
                             <h6>{{ $upperNewProduct->name }}</h6>
                         </a>
-
+  @if(auth()->check() && auth()->user()->role_id == 1)
                         <strong>
                             $ {{ number_format(optional($upperNewProduct->firstVariant)->price ?? 0, 2) }}
                         </strong>
@@ -291,6 +316,20 @@
                             data-product-id="{{ $upperNewProduct->id }}">
                             Add to Cart
                         </button>
+                        @else
+
+    <strong>
+        Login to View Price
+    </strong>
+
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark w-100 mt-2"
+    >
+        Login
+    </a>
+
+@endif
 
                     </div>
                 @endforeach
@@ -321,7 +360,7 @@
                         quis rutrum bibendum.
                     </p>
 
-                    <a href="#" id="cta-btn" class="essential-video-btn">Explore Now</a>
+                    <a href="{{route('professional.shop')}}" id="cta-btn" class="essential-video-btn">Explore Now</a>
                 </div>
 
                 <!-- Right Play Button -->
@@ -466,7 +505,7 @@
             <small class="text-muted letter-spacing">INSTAGRAM</small>
 
             <!-- <h2 class="insta-post-title">Follow us @yourinstagram</h2> -->
-            <h2 class="fw-bold text-center mb-4">Follow us @yourinstagram</h2>
+            <a href="https://www.instagram.com/skincarefactoryusa/" target=_blank style="text-decoration:none; color:#000;"><h2 class="fw-bold text-center mb-4">Follow us @skincarefactoryusa</h2></a>
 
 
             <div class="insta-post-grid">
@@ -971,5 +1010,8 @@
             document.head.appendChild(gsapScript);
         })();
     @endverbatim
+    </script>
+    <script>
+        window.CART_MODE = "professional";
     </script>
 @endsection

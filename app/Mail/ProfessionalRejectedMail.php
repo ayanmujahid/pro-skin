@@ -9,8 +9,10 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class ProfessionalRejectedMail extends Mailable
+class ProfessionalRejectedMail extends Mailable implements ShouldQueue
 {
+    use Queueable, SerializesModels;
+
     public $user;
     public $reason;
 

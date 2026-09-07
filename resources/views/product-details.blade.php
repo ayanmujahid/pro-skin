@@ -42,12 +42,35 @@
                 <span class="pd-info__brand">{{ $product->brand->name ?? 'N/A' }}</span>
                 <h2 class="pd-info__name">{{ $product->name }}</h2>
 
-                <div class="pd-info__price-row">
-                    <span class="pd-info__currency">$</span>
-                    <span class="pd-info__price" id="product-price">
-                        {{ $product->variants->first()->price ?? $product->price }}
-                    </span>
-                </div>
+                @php
+                    $firstVariant = $product->variants->first();
+                @endphp
+
+                @if ($firstVariant)
+                    <div class="pd-info__price-row">
+
+                        {{-- <span class="pd-info__currency">$</span> --}}
+
+                        <div class="pd-price-wrapper">
+
+                            <span class="pd-info__compare-price" id="display-original-price">
+                                ${{ number_format($firstVariant->display_original_price, 2) }}
+                            </span>
+
+                            <span class="pd-info__price" id="product-price">
+                                {{ number_format($firstVariant->display_price, 2) }}
+                            </span>
+
+                            @if ($firstVariant->display_discount > 0)
+                                <span class="pd-info__discount" id="product-discount">
+                                    {{ $firstVariant->display_discount }}% OFF
+                                </span>
+                            @endif
+
+                        </div>
+
+                    </div>
+                @endif
 
                 <p class="pd-info__short-desc">{{ $product->short_description }}</p>
 
@@ -63,9 +86,12 @@
                                 ->implode(', ');
                         @endphp
                         <label class="pd-variant-pill {{ $loop->first ? 'is-selected' : '' }}">
-                            <input type="radio" name="variant" value="{{ $v->id }}"
-                                data-price="{{ $v->price }}" data-stock="{{ $v->stock ?? 0 }}" class="variant-radio"
-                                {{ $loop->first ? 'checked' : '' }}>
+                            <input type="radio" name="variant" value="{{ $v->id }}" {{-- ACTUAL PRICE - DO NOT CHANGE THIS --}}
+                                data-price="{{ $v->price }}" {{-- DISPLAY ONLY --}}
+                                data-display-price="{{ $v->display_price }}"
+                                data-original-price="{{ $v->display_original_price }}"
+                                data-discount="{{ $v->display_discount }}" data-stock="{{ $v->stock ?? 0 }}"
+                                class="variant-radio" {{ $loop->first ? 'checked' : '' }}>
                             <span class="pd-variant-pill__text">{{ $variantLabel }}</span>
                             <span class="pd-variant-pill__price">${{ $v->price }}</span>
                         </label>
@@ -329,8 +355,8 @@
         }
 
         /* ═══════════════════════════════════════
-                                                                               RESET (scoped)
-                                                                            ═══════════════════════════════════════ */
+                                                                                           RESET (scoped)
+                                                                                        ═══════════════════════════════════════ */
         .pd-banner,
         .pd-view,
         .pd-tabs-section,
@@ -393,14 +419,14 @@
         }
 
         /* *,
-                                                            *::before,
-                                                            *::after {
-                                                                box-sizing: inherit;
-                                                            } */
+                                                                        *::before,
+                                                                        *::after {
+                                                                            box-sizing: inherit;
+                                                                        } */
 
         /* ═══════════════════════════════════════
-                                                                               BANNER
-                                                                            ═══════════════════════════════════════ */
+                                                                                           BANNER
+                                                                                        ═══════════════════════════════════════ */
         .pd-banner {
             background: #f2ddc3;
             padding: 64px 40px;
@@ -438,8 +464,8 @@
         }
 
         /* ═══════════════════════════════════════
-                                                                               PRODUCT VIEW
-                                                                            ═══════════════════════════════════════ */
+                                                                                           PRODUCT VIEW
+                                                                                        ═══════════════════════════════════════ */
         .pd-view {
             background: var(--pd-off-white);
             padding: 60px 0;
@@ -739,9 +765,9 @@
         }
 
         /* .pd-btn.pd-btn--wish#add-to-cart-btn {
-        padding: 13px 20px;
+                    padding: 13px 20px;
 
-     } */
+                 } */
         .pd-btn--cart {
             background: var(--pd-charcoal);
             color: #fff;
@@ -755,15 +781,15 @@
         }
 
         /* .wishlist-btn {
-                                                            width: !important;
-                                                            background: #000;
-                                                            color: #ecdfcd;
-                                                            border: none;
-                                                            padding: 0 !important;
-                                                            margin-bottom: 0 !important;
-                                                            border-radius: 6px;
-                                                            font-weight: 700;
-                                                        } */
+                                                                        width: !important;
+                                                                        background: #000;
+                                                                        color: #ecdfcd;
+                                                                        border: none;
+                                                                        padding: 0 !important;
+                                                                        margin-bottom: 0 !important;
+                                                                        border-radius: 6px;
+                                                                        font-weight: 700;
+                                                                    } */
 
         .pd-btn.pd-btn--wish.wishlist-btn {
             width: auto !important;
@@ -776,10 +802,10 @@
         }
 
         /* .pd-btn--wish {
-                                                            background: transparent;
-                                                            border-color: var(--pd-border);
-                                                            color: var(--pd-charcoal);
-                                                        } */
+                                                                        background: transparent;
+                                                                        border-color: var(--pd-border);
+                                                                        color: var(--pd-charcoal);
+                                                                    } */
 
         button.pd-btn.pd-btn--wish.wishlist-btn:hover {
             border-color: #c0392b !important;
@@ -818,8 +844,8 @@
         }
 
         /* ═══════════════════════════════════════
-                                                                               TABS
-                                                                            ═══════════════════════════════════════ */
+                                                                                           TABS
+                                                                                        ═══════════════════════════════════════ */
         .pd-tabs-section {
             background: #fbf5ec;
             padding: 60px 0;
@@ -901,8 +927,8 @@
         }
 
         /* ═══════════════════════════════════════
-                                                                               REVIEWS
-                                                                            ═══════════════════════════════════════ */
+                                                                                           REVIEWS
+                                                                                        ═══════════════════════════════════════ */
         .pd-reviews {
             background: var(--pd-off-white);
             padding: 72px 0;
@@ -1186,8 +1212,8 @@
         }
 
         /* ═══════════════════════════════════════
-                                                                               RESPONSIVE
-                                                                            ═══════════════════════════════════════ */
+                                                                                           RESPONSIVE
+                                                                                        ═══════════════════════════════════════ */
         @media (max-width: 1024px) {
             .pd-view__container {
                 grid-template-columns: 72px 1fr 1fr;
@@ -1262,17 +1288,123 @@
 
             /* ── Variant radio pills ── */
             document.querySelectorAll('.variant-radio').forEach(radio => {
+
                 radio.addEventListener('change', function() {
-                    document.querySelectorAll('.pd-variant-pill').forEach(p => p.classList.remove(
-                        'is-selected'));
-                    this.closest('.pd-variant-pill').classList.add('is-selected');
+
+                    // Selected variant styling
+                    document.querySelectorAll('.pd-variant-pill')
+                        .forEach(p => p.classList.remove('is-selected'));
+
+                    const pill = this.closest('.pd-variant-pill');
+
+                    if (pill) {
+                        pill.classList.add('is-selected');
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | DISPLAY PRICING ONLY
+                    |--------------------------------------------------------------------------
+                    */
+
+                    const displayPrice = parseFloat(
+                        this.dataset.displayPrice
+                    ) || 0;
+
+                    const originalPrice = parseFloat(
+                        this.dataset.originalPrice
+                    ) || 0;
+
+                    const discount = parseInt(
+                        this.dataset.discount
+                    ) || 0;
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Update main price
+                    |--------------------------------------------------------------------------
+                    */
+
                     const priceEl = document.getElementById('product-price');
+
+                    if (priceEl) {
+                        priceEl.textContent = displayPrice.toFixed(2);
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Update original/compare price
+                    |--------------------------------------------------------------------------
+                    */
+
+                    const originalPriceEl = document.getElementById(
+                        'display-original-price'
+                    );
+
+                    if (originalPriceEl) {
+
+                        originalPriceEl.textContent =
+                            '$' + originalPrice.toFixed(2);
+
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Update discount
+                    |--------------------------------------------------------------------------
+                    */
+
+                    const discountEl = document.getElementById(
+                        'product-discount'
+                    );
+
+                    if (discountEl) {
+
+                        discountEl.textContent =
+                            discount + '% OFF';
+
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | IMPORTANT
+                    |--------------------------------------------------------------------------
+                    | Keep using this.dataset.price for cart functionality.
+                    */
+
+                    const actualPrice = parseFloat(
+                        this.dataset.price
+                    ) || 0;
+
+                    console.log('Actual cart price:', actualPrice);
+                    console.log('Display price:', displayPrice);
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Stock
+                    |--------------------------------------------------------------------------
+                    */
+
                     const stockEl = document.querySelector('.stock');
-                    if (priceEl) priceEl.textContent = this.dataset.price;
-                    if (stockEl) stockEl.textContent = this.dataset.stock;
+
+                    if (stockEl) {
+                        stockEl.textContent = this.dataset.stock;
+                    }
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Reset quantity
+                    |--------------------------------------------------------------------------
+                    */
+
                     const qtyEl = document.getElementById('qty');
-                    if (qtyEl) qtyEl.value = 1;
+
+                    if (qtyEl) {
+                        qtyEl.value = 1;
+                    }
+
                 });
+
             });
 
             /* ── Qty ── */

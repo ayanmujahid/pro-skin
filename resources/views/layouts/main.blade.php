@@ -6,7 +6,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ isset($title) ? $title . '    | Skincare Factory' : ' Skincare Factory' }}</title>
+    <title>{{ isset($title) ? $title . '    | Pro Skincare Factory' : ' Skincare Factory' }}</title>
 
 
 

@@ -7,9 +7,14 @@ use App\Models\ProfessionalProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ProfessionalSignupAdminMail;
 use App\Mail\ProfessionalSignupUserMail;
+use App\Mail\ProfessionalReapplicationMail;
+use Illuminate\Validation\Rule;
+use Throwable;
 
 class ProfessionalController extends Controller
 {
@@ -38,116 +43,230 @@ public function listByStatus($status)
 
     public function show($id)
     {
-        $professional = ProfessionalProfile::with('user')->findOrFail($id);
+        $professional = ProfessionalProfile::with(['user', 'user.latestProfessionalRejection'])->findOrFail($id);
 
         return view('admin.license-management.show', compact('professional'));
     }
 
     public function professionalRegistration(Request $request)
     {
+        return $this->storeProfessionalApplication($request);
+    }
 
-        $request->validate([
+    public function professionalReapply(Request $request)
+    {
+        $user = $request->user();
 
-            'first_name' => 'required|string|max:100',
-            'last_name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'phone' => 'required|string|max:20',
+        abort_unless($user && $user->isProfessional() && $user->verified_status === 2, 403);
+        abort_unless($user->professionalProfile, 403);
 
-            'password' => 'required|confirmed|min:6',
+        return $this->storeProfessionalApplication($request, $user);
+    }
 
-            'professional_type' => 'required',
+    private function storeProfessionalApplication(Request $request, ?User $existingUser = null)
+    {
+        $types = array_keys(config('professional.types'));
+        $licenseTypes = [
+            'Esthetician/Medical Esthetician',
+            'Cosmetologist',
+            'Medical Professional',
+            'Salon / Spa Owner',
+            'Instructor / Educator',
+        ];
+        $expirationTypes = [
+            'Esthetician/Medical Esthetician',
+            'Cosmetologist',
+            'Medical Professional',
+            'Salon / Spa Owner',
+        ];
+        $medicalAndSalonTypes = ['Medical Professional', 'Salon / Spa Owner'];
+        $studentType = 'Student';
+        $professionalType = $request->input('professional_type');
 
-            'license_number' => 'nullable|string|max:100',
-            'license_state' => 'nullable|string|max:100',
-            'license_expiration' => 'nullable|date',
-
-            'license_upload' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:2048',
-
-            'student_id_upload' => 'nullable|file|mimes:jpg,jpeg,png,pdf,webp|max:2048',
-
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'business_name' => [
+                Rule::requiredIf($professionalType === 'Salon / Spa Owner'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($existingUser?->id),
+            ],
+            'phone' => ['required', 'string', 'max:30'],
+            'address' => ['required', 'string', 'max:500'],
+            'state' => ['required', Rule::in(config('professional.states'))],
+            'professional_type' => ['required', Rule::in($types)],
+            'license_type' => [
+                Rule::requiredIf(in_array($professionalType, $medicalAndSalonTypes, true)),
+                'nullable',
+                Rule::in(['RN', 'NP', 'PA', 'MD', 'DO', 'Other']),
+            ],
+            'license_number' => [
+                Rule::requiredIf(in_array($professionalType, $licenseTypes, true)),
+                'nullable',
+                'string',
+                'max:100',
+            ],
+            'license_state' => [
+                Rule::requiredIf(in_array($professionalType, $licenseTypes, true)),
+                'nullable',
+                Rule::in(config('professional.states')),
+            ],
+            'license_expiration' => [
+                Rule::requiredIf(in_array($professionalType, $expirationTypes, true)),
+                'nullable',
+                'date',
+                'after:today',
+            ],
+            'license_upload' => [
+                Rule::requiredIf(function () use ($professionalType, $existingUser, $request, $licenseTypes) {
+                    return in_array($professionalType, $licenseTypes, true)
+                        && !$request->hasFile('license_upload')
+                        && !$existingUser?->professionalProfile?->license_upload;
+                }),
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf,webp',
+                'max:2048',
+            ],
+            'staff_professional_name' => [
+                Rule::requiredIf($professionalType === 'Salon / Spa Owner'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'school_name' => [
+                Rule::requiredIf($professionalType === $studentType),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'school_address' => [
+                Rule::requiredIf($professionalType === $studentType),
+                'nullable',
+                'string',
+                'max:500',
+            ],
+            'program_enrolled' => [
+                Rule::requiredIf($professionalType === $studentType),
+                'nullable',
+                Rule::in(['Esthetician', 'Cosmetology']),
+            ],
+            'expected_graduation' => [
+                Rule::requiredIf($professionalType === $studentType),
+                'nullable',
+                'date',
+            ],
+            'student_id_upload' => [
+                Rule::requiredIf(function () use ($professionalType, $existingUser, $request, $studentType) {
+                    return $professionalType === $studentType
+                        && !$request->hasFile('student_id_upload')
+                        && !$existingUser?->professionalProfile?->student_id_upload;
+                }),
+                'nullable',
+                'file',
+                'mimes:jpg,jpeg,png,pdf,webp',
+                'max:2048',
+            ],
+            'other_profession' => [
+                Rule::requiredIf($professionalType === 'Other'),
+                'nullable',
+                'string',
+                'max:255',
+            ],
+            'password' => [
+                Rule::requiredIf($existingUser === null),
+                'nullable',
+                'confirmed',
+                'min:8',
+            ],
         ]);
 
+        $licensePath = $request->hasFile('license_upload')
+            ? $request->file('license_upload')->store('licenses', 'public')
+            : null;
+        $studentIdPath = $request->hasFile('student_id_upload')
+            ? $request->file('student_id_upload')->store('student_ids', 'public')
+            : null;
 
-        /*
-        |-------------------------------------
-        | Create User
-        |-------------------------------------
-        */
+        $user = DB::transaction(function () use ($validated, $licensePath, $studentIdPath, $existingUser) {
+            $user = $existingUser ?? User::create([
+                'name' => $validated['first_name'] . ' ' . $validated['last_name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role_id' => User::ROLE_PROFESSIONAL,
+                'verified_status' => 0,
+            ]);
 
-        $user = User::create([
+            if ($existingUser) {
+                $user->update([
+                    'name' => $validated['first_name'] . ' ' . $validated['last_name'],
+                    'email' => $validated['email'],
+                    'verified_status' => 0,
+                ]);
+            }
 
-            'name' => $request->first_name . ' ' . $request->last_name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+            $profileData = [
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'],
+                'phone' => $validated['phone'],
+                'address' => $validated['address'],
+                'state' => $validated['state'],
+                'professional_type' => $validated['professional_type'],
+                'license_type' => $validated['license_type'] ?? null,
+                'license_number' => $validated['license_number'] ?? null,
+                'license_state' => $validated['license_state'] ?? null,
+                'license_expiration' => $validated['license_expiration'] ?? null,
+                'license_upload' => $licensePath ?: $existingUser?->professionalProfile?->license_upload,
+                'business_name' => $validated['business_name'] ?? null,
+                'staff_professional_name' => $validated['staff_professional_name'] ?? null,
+                'school_name' => $validated['school_name'] ?? null,
+                'school_address' => $validated['school_address'] ?? null,
+                'program_enrolled' => $validated['program_enrolled'] ?? null,
+                'expected_graduation' => $validated['expected_graduation'] ?? null,
+                'student_id_upload' => $studentIdPath ?: $existingUser?->professionalProfile?->student_id_upload,
+                'other_profession' => $validated['other_profession'] ?? null,
+            ];
 
-            'role_id' => 1, // professional
-            'verified_status' => 0 // waiting admin approval
+            $user->professionalProfile()->updateOrCreate(
+                ['user_id' => $user->id],
+                $profileData
+            );
 
-        ]);
-        // Send email to professional
-        // Mail::to($user->email)->send(new ProfessionalSignupUserMail($user));
+            if ($existingUser) {
+                $user->professionalRejections()
+                    ->where('is_resolved', false)
+                    ->update(['is_resolved' => true]);
+            }
 
-        // Send email to admin
-        // Mail::to(config('mail.admin_email'))->send(new ProfessionalSignupAdminMail($user));
+            return $user;
+        });
 
-        /*
-        |-------------------------------------
-        | Upload Files
-        |-------------------------------------
-        */
-
-        $licensePath = null;
-        $studentIdPath = null;
-
-        if ($request->hasFile('license_upload')) {
-
-            $licensePath = $request->file('license_upload')
-                ->store('licenses', 'public');
+        try {
+            if ($existingUser) {
+                Mail::to($user->email)->queue(new ProfessionalReapplicationMail($user));
+                Mail::to(config('mail.admin_email', config('mail.from.address')))
+                    ->queue(new ProfessionalSignupAdminMail($user));
+            } else {
+                Mail::to($user->email)->queue(new ProfessionalSignupUserMail($user));
+                Mail::to(config('mail.admin_email', config('mail.from.address')))
+                    ->queue(new ProfessionalSignupAdminMail($user));
+            }
+        } catch (Throwable $exception) {
+            Log::error('Professional registration email could not be queued.', [
+                'user_id' => $user->id,
+                'exception' => $exception,
+            ]);
         }
 
-        if ($request->hasFile('student_id_upload')) {
-
-            $studentIdPath = $request->file('student_id_upload')
-                ->store('student_ids', 'public');
-        }
-
-
-        /*
-        |-------------------------------------
-        | Create Professional Profile
-        |-------------------------------------
-        */
-
-        ProfessionalProfile::create([
-
-            'user_id' => $user->id,
-
-            'first_name' => $request->first_name,
-            'last_name' => $request->last_name,
-            'phone' => $request->phone,
-
-            'professional_type' => $request->professional_type,
-
-            'license_number' => $request->license_number,
-            'license_state' => $request->license_state,
-            'license_expiration' => $request->license_expiration,
-            'license_upload' => $licensePath,
-
-            'school_name' => $request->school_name,
-            'program_enrolled' => $request->program_enrolled,
-            'expected_graduation' => $request->expected_graduation,
-            'student_id_upload' => $studentIdPath,
-
-            'business_name' => $request->business_name,
-            'instagram' => $request->instagram,
-            'website' => $request->website,
-            'tax_id' => $request->tax_id,
-            'business_address' => $request->business_address
-
-        ]);
-
-
-        return redirect()->route('login')
-            ->with('notify_success', 'Professional account created. Waiting for admin approval.');
+        return redirect()->route($existingUser
+            ? 'professionalReapplication.success'
+            : 'professionalRegistration.success');
     }
 }

@@ -1,5 +1,11 @@
 <body>
     <header>
+        @php
+            $removedNavigationCategories = ['skincare', 'skin concerns', 'esty supplies', 'services', 'resources'];
+            $navigationCategories = $categories->reject(function ($category) use ($removedNavigationCategories) {
+                return in_array(strtolower(trim($category->name)), $removedNavigationCategories, true);
+            });
+        @endphp
         <!-- Top Bar -->
         <div class="announcement-bar">
             <div class="announcement-track">
@@ -18,6 +24,22 @@
             <a href="{{ route('index') }}" class="navbar-brand fw-bold">
                 <img class="logo-header" src="{{ asset('assets/images/logo.webp') }}" alt="Skincare Factory">
             </a>
+        </div>
+
+        <div class="utility-nav d-none d-lg-flex justify-content-between align-items-center px-4">
+            <div class="utility-nav-group">
+                <a href="{{ route('aboutUs') }}">ABOUT US</a>
+                <a href="{{ route('blogs') }}">BLOG</a>
+                <a href="{{ route('faqs') }}">FAQ</a>
+                <a href="{{ route('contactUs') }}">CONTACT</a>
+                <a href="{{ route('professionalSignup') }}">PROFESSIONALS</a>
+            </div>
+            <div class="utility-nav-group">
+                <a href="javascript:void(0)" class="openSearch">SEARCH</a>
+                <a href="{{ Auth::check() ? route('index') : route('login') }}">MY ACCOUNT</a>
+                <a href="{{ route('wishlist') }}">WISHLIST</a>
+                <a href="javascript:void(0)" class="openCart">CART</a>
+            </div>
         </div>
 
         <!-- Navbar -->
@@ -58,7 +80,36 @@
             <div class="collapse navbar-collapse w-100" id="mainNav">
                 <ul class="navbar-nav mx-auto">
                     <li class="nav-item"><a class="nav-link" href="{{ route('index') }}">HOME</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('professional.shop') }}">SHOP</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('shop') }}">SHOP</a></li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="shopByCategoryDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            SHOP BY CATEGORY
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="shopByCategoryDropdown">
+                            @foreach ($navigationCategories as $category)
+                                <li>
+                                    <a class="dropdown-item" href="{{ route('shop', ['slug' => $category->slug]) }}">
+                                        {{ $category->name }}
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="collectionsDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            COLLECTIONS
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="collectionsDropdown">
+                            <li><a class="dropdown-item" href="{{ route('shop', ['search' => 'brows lashes']) }}">BROWS &amp; LASHES</a></li>
+                            <li><a class="dropdown-item" href="{{ route('shop', ['search' => 'waxing']) }}">WAXING</a></li>
+                            <li><a class="dropdown-item" href="{{ route('shop', ['deals' => 1]) }}">DEALS</a></li>
+                            <li><a class="dropdown-item" href="{{ route('shop', ['new_arrivals' => 1]) }}">NEW ARRIVALS</a></li>
+                        </ul>
+                    </li>
 
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="{{ route('brands') }}" id="brandsDropdown"
@@ -69,21 +120,19 @@
                         <ul class="dropdown-menu">
                             @foreach ($brands as $brand)
                                 <li><a class="dropdown-item"
-                                        href="{{ route('professional.shop', ['brand' => $brand->slug]) }}">{{ $brand->name }}</a>
+                                        href="{{ route('shop', ['brand' => $brand->slug]) }}">{{ $brand->name }}</a>
                                 </li>
                             @endforeach
 
 
                         </ul>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('aboutUs') }}">ABOUT US</a></li>
                     <li class="nav-item"><a class="nav-link" href="{{ route('education') }}">EDUCATION</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('blogs') }}">BLOGS</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('resources') }}">RESOURCES</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('contactUs') }}">CONTACT US</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('faqs') }}">FAQs</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('professionalSignup') }}">PROFESSIONALS</a>
-                    </li>
+                    <li class="nav-item d-lg-none"><a class="nav-link" href="{{ route('aboutUs') }}">ABOUT US</a></li>
+                    <li class="nav-item d-lg-none"><a class="nav-link" href="{{ route('blogs') }}">BLOG</a></li>
+                    <li class="nav-item d-lg-none"><a class="nav-link" href="{{ route('faqs') }}">FAQ</a></li>
+                    <li class="nav-item d-lg-none"><a class="nav-link" href="{{ route('contactUs') }}">CONTACT</a></li>
+                    <li class="nav-item d-lg-none"><a class="nav-link" href="{{ route('professionalSignup') }}">PROFESSIONALS</a></li>
                     <!-- Mobile only: Search and Account -->
                     <li class="nav-item d-lg-none border-top mt-3 pt-3">
                         <a href="javascript:void(0)" id="openSearch"
@@ -92,14 +141,16 @@
                         </a>
                     </li>
                     <li class="nav-item d-lg-none">
+                        <div class="nav-link text-dark d-flex align-items-center gap-2">
+                            <i class="fa-regular fa-user"></i>
+                            <span>MY ACCOUNT</span>
+                        </div>
                         @if (Auth::check())
-                            <a href="{{ route('logout') }}"
-                                class="nav-link text-dark d-flex align-items-center gap-2"><i
-                                    class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+                            <a href="{{ route('index') }}" class="dropdown-item">My Account</a>
+                            <a href="{{ route('logout') }}" class="dropdown-item">Log Out</a>
                         @else
-                            <a href="{{ route('login') }}"
-                                class="nav-link text-dark d-flex align-items-center gap-2"><i
-                                    class="fa-regular fa-user"></i> Login</a>
+                            <a href="{{ route('login') }}" class="dropdown-item">Log In</a>
+                            <a href="{{ route('signup') }}" class="dropdown-item">Register</a>
                         @endif
                     </li>
                 </ul>
@@ -107,12 +158,22 @@
 
             <!-- Desktop Right Icons -->
             <div class="header-icons d-none d-lg-flex align-items-center gap-3">
-                @if (Auth::check())
-                    <a href="{{ route('logout') }}" class="text-dark"><i
-                            class="fa-solid fa-arrow-right-from-bracket"></i></a>
-                @else
-                    <a href="{{ route('login') }}" class="text-dark"><i class="fa-regular fa-user"></i></a>
-                @endif
+                <div class="dropdown">
+                    <a href="{{ Auth::check() ? route('index') : route('login') }}"
+                        class="text-dark dropdown-toggle account-toggle" id="accountDropdown" data-bs-toggle="dropdown"
+                        aria-expanded="false" aria-label="My Account">
+                        <i class="fa-regular fa-user"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end account-menu" aria-labelledby="accountDropdown">
+                        @if (Auth::check())
+                            <li><a class="dropdown-item" href="{{ route('index') }}">My Account</a></li>
+                            <li><a class="dropdown-item" href="{{ route('logout') }}">Log Out</a></li>
+                        @else
+                            <li><a class="dropdown-item" href="{{ route('login') }}">Log In</a></li>
+                            <li><a class="dropdown-item" href="{{ route('signup') }}">Register</a></li>
+                        @endif
+                    </ul>
+                </div>
 
                 <a href="javascript:void(0)" id="openSearch" class="openSearch text-dark">
                     <i class="fa-solid fa-magnifying-glass"></i>

@@ -27,7 +27,7 @@
                         <h5>Address</h5>
                         <p>
                             SkinCare Factory<br>
-                            Austin, Texas
+                            5420 S Lakeshore Dr #103, Tempe, AZ 85283, United States
                         </p>
                     </div>
                 </div>
@@ -47,7 +47,7 @@
                         <i class="fa fa-phone"></i>
                         <h5>Phone</h5>
                         <p>
-                            +1 (123) 123-1234
+                            +1 (480) 500-7546
                         </p>
                     </div>
                 </div>
@@ -148,7 +148,7 @@
 
                             <li>
                                 <strong>Phone</strong><br>
-                                +1 (123) 123-1234
+                                +1 (480) 500-7546
                             </li>
                         </ul>
 

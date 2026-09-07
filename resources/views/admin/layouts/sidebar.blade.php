@@ -65,6 +65,26 @@
                 </ul>
             </li>
 
+            <li class="sidebar-menu-group-title">Blog Management</li>
+            <li class="dropdown">
+                <a href="javascript:void(0)">
+                    <iconify-icon icon="mdi:post-outline" class="menu-icon"></iconify-icon>
+                    <span>Blog Management</span>
+                </a>
+                <ul class="sidebar-submenu">
+                    <li>
+                        <a href="{{ route('admin.blogs.index') }}"><i
+                                class="ri-circle-fill circle-icon text-primary-600 w-auto"></i>
+                            Blog List</a>
+                    </li>
+                    <li>
+                        <a href="{{ route('admin.blogs.create') }}"><i
+                                class="ri-circle-fill circle-icon text-warning-main w-auto"></i>
+                            Add Blog</a>
+                    </li>
+                </ul>
+            </li>
+
             <li class="sidebar-menu-group-title">Inventory Management</li>
             <li class="dropdown">
                 <a href="javascript:void(0)">

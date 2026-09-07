@@ -149,32 +149,52 @@
                             <div class="col-md-4">
                                 <div class="product-box">
 
-                                    <div class="product-img">
-                                        <img src="{{ asset('storage/' . $product->mainImage->url) }}">
-                                        <div class="hover-icons">
-                                            <button class="icon-btn quick-view-btn" data-product-id="{{ $product->id }}">
-                                                <i class="bi bi-search"></i>
-                                            </button>
+                                    @php
+    $imageUrl = $product->mainImage?->url;
+@endphp
 
-                                            <button class="icon-btn wishlist-btn" data-product-id="{{ $product->id }}">
-                                                <i
-                                                    class="bi bi-heart {{ auth()->check() && auth()->user()->wishlist->pluck('product_id')->contains($product->id) ? 'text-danger' : '' }}"></i>
-                                            </button>
-                                        </div>
-                                    </div>
+<div class="product-img">
+    <img
+        src="{{ $imageUrl ? asset('storage/' . ltrim($imageUrl, '/')) : asset('images/placeholder-product.jpg') }}"
+        alt="{{ $product->name }}"
+        onerror="this.onerror=null; this.src='{{ asset('images/placeholder-product.jpg') }}';"
+    >
+
+    <div class="hover-icons">
+        <button class="icon-btn quick-view-btn" data-product-id="{{ $product->id }}">
+            <i class="bi bi-search"></i>
+        </button>
+
+        <button class="icon-btn wishlist-btn" data-product-id="{{ $product->id }}">
+            <i class="bi bi-heart {{ auth()->check() && auth()->user()->wishlist->pluck('product_id')->contains($product->id) ? 'text-danger' : '' }}"></i>
+        </button>
+    </div>
+</div>
 
                                     <small>{{ $product->category->name ?? '' }}</small>
 
                                     {{-- <a href="{{ route('productDetails', $product->slug) }}"> --}}
                                     <h6>{{ $product->name }}</h6>
                                     {{-- </a> --}}
-
-                                    <strong>${{ $product->firstVariant->price }}</strong>
+  @if(auth()->check() && auth()->user()->role_id == 1)
+                                    <strong>${{ optional($product->firstVariant)->price ?? 'N/A' }}</strong>
 
                                     <button id="cta-btn" class="shop-btn quick-view-btn"
                                         data-product-id="{{ $product->id }}">
                                         Add to Cart
                                     </button>
+                                    @else
+                                    <strong>Login To View Price</strong>
+                                    
+    <a
+        href="{{ route('login') }}"
+        class="btn btn-dark text-white w-100 mt-2"
+    >
+        Login
+    </a>
+                                    @endif
+
+
 
                                 </div>
                             </div>
