@@ -8,6 +8,8 @@ use App\Http\Controllers\Frontend\ReviewFrontendController;
 use App\Http\Controllers\Frontend\ProductImportController;
 use App\Http\Controllers\Professionals\ProfessionalCartController;
 use App\Http\Controllers\Professionals\ProfessionalIndexController;
+use App\Http\Controllers\Professionals\ProfessionalAccountController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Models\Wishlist;
 use Illuminate\Support\Facades\Auth;
 
@@ -31,6 +33,10 @@ Route::middleware('auth')->group(function () {
 
 });
 Route::get('/login', [IndexController::class, 'login'])->name('login');
+Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->name('password.update');
 Route::get('/', [IndexController::class, 'index'])->name('index');
 Route::get('/blogs', [IndexController::class, 'blogs'])->name('blogs');
 Route::get('/blog/{blog:slug}', [IndexController::class, 'blog'])->name('blog.show');
@@ -189,6 +195,24 @@ Route::post('/language', function (Illuminate\Http\Request $request) {
 // ---------------------------------------Professional ROUTES-----------------------------------
 Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
 Route::middleware(['auth', 'is.professional'])->group(function () {
+    Route::get('/professional/account', [ProfessionalAccountController::class, 'dashboard'])
+        ->name('professional.account');
+    Route::get('/professional/account/orders', [ProfessionalAccountController::class, 'orders'])
+        ->name('professional.account.orders');
+    Route::get('/professional/account/orders/{order}', [ProfessionalAccountController::class, 'order'])
+        ->name('professional.account.orders.show');
+    Route::get('/professional/account/carts', [ProfessionalAccountController::class, 'carts'])
+        ->name('professional.account.carts');
+    Route::get('/professional/account/cards', [ProfessionalAccountController::class, 'cards'])
+        ->name('professional.account.cards');
+    Route::get('/professional/account/points', [ProfessionalAccountController::class, 'points'])
+        ->name('professional.account.points');
+    Route::get('/professional/account/settings', [ProfessionalAccountController::class, 'settings'])
+        ->name('professional.account.settings');
+    Route::put('/professional/account/settings', [ProfessionalAccountController::class, 'updateProfile'])
+        ->name('professional.account.settings.update');
+    Route::put('/professional/account/password', [ProfessionalAccountController::class, 'updatePassword'])
+        ->name('professional.account.password.update');
 });
 Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCart']);
     Route::get('/shared-checkout/{token}', [ProfessionalCartController::class, 'shared_checkout'])
@@ -196,19 +220,31 @@ Route::get('/shared-cart/{token}', [ProfessionalCartController::class, 'shareCar
 Route::middleware(['auth', 'is.professional'])->group(function () {
 
     // Route::get('/professional/shop', [ProfessionalIndexController::class, 'shop'])->name('professional.shop');
-    Route::get('/professional/cart', [ProfessionalCartController::class, 'index']);
+    Route::get('/professional/cart', [ProfessionalCartController::class, 'index'])
+        ->name('professional.cart');
+    Route::post('/professional/cart/create', [ProfessionalCartController::class, 'createCart'])
+        ->name('professional.cart.create');
+    Route::patch('/professional/cart/{cart}/archive', [ProfessionalCartController::class, 'archiveCart'])
+        ->name('professional.cart.archive');
+    Route::get('/professional/checkout', [ProfessionalCartController::class, 'checkout'])
+        ->name('professional.checkout');
+    Route::post('/professional/checkout', [CheckoutController::class, 'placeProfessionalOrder'])
+        ->name('professional.checkout.store');
     Route::get('/professional/cart/current', [ProfessionalCartController::class, 'current']);
     Route::get('/professional/cart/data', [ProfessionalCartController::class, 'data']);
-    Route::post('/professional/apply-points', [ProfessionalCartController::class, 'applyPoints']);
     Route::get('/points/balance', [ProfessionalCartController::class, 'pointsBalance']);
+    Route::post('/professional/checkout/points', [ProfessionalCartController::class, 'applyCheckoutPoints'])
+        ->name('professional.checkout.points');
+    Route::delete('/professional/checkout/points', [ProfessionalCartController::class, 'removeCheckoutPoints'])
+        ->name('professional.checkout.points.remove');
 
-    Route::post('/professional/remove-points', [ProfessionalCartController::class, 'removePoints']);
-
-    Route::post('/professional/generate-link', [ProfessionalCartController::class, 'generateLink']);
+    Route::post('/professional/generate-link', [ProfessionalCartController::class, 'generateLink'])
+        ->name('professional.generate-link');
     Route::post('/professional/cart/add', [ProfessionalCartController::class, 'add']);
     Route::get('/professional/cart/data/{token}', [ProfessionalCartController::class, 'show']);
     Route::post('/professional/cart/update', [ProfessionalCartController::class, 'update']);
-    Route::post('/professional/cart/remove', [ProfessionalCartController::class, 'remove']);
+    Route::post('/professional/cart/remove', [ProfessionalCartController::class, 'remove'])
+        ->name('professional.cart.remove');
     
 });
 // ---------------------------------------Professional ROUTES-----------------------------------

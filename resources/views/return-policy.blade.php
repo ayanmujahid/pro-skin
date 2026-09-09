@@ -1,13 +1,10 @@
 @extends('layouts.main')
 @section('content')
 <!-- ================= Return Policy Banner ================= -->
-<section class="return-policy-banner" style="background: url('{{ asset('assets/images/banner-image.jpg') }}') center/cover no-repeat; padding: 100px 0; text-align: center; color: #fff;">
-    <div class="container">
-        <h1 style="font-size:48px; font-weight:700;">Return & Refund Policy</h1>
-        <p style="font-size:18px; margin-top:10px;">Your satisfaction is our priority. Learn about returns and refunds.</p>
-    </div>
-</section>
-
+    <section class="collection-banner text-center">
+        <h2>Return Policy</h2>
+        <p>Home / Return Policy</p>
+    </section>
 <!-- ================= Return Policy Content ================= -->
 <section class="return-policy-content" style="padding:80px 0;">
     <div class="container" style="max-width:900px; margin:0 auto; color:#555; font-size:16px; line-height:1.8;">

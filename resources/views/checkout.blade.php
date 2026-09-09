@@ -13,7 +13,7 @@
             <!-- LEFT -->
             <div class="amiy-checkout-left">
 
-                <form action="{{ route('place.order') }}" method="POST">
+                <form action="{{ $checkoutAction ?? route('place.order') }}" method="POST">
                     @csrf
 
                     <h2 class="amiy-section-title">Contact</h2>
@@ -130,13 +130,36 @@
                 <div class="amiy-discount-box">
                     <input class="amiy-checkout-input" id="coupon_code" type="text" placeholder="Discount code">
                     <button id="applyCoupon" class="amiy-pay-btn" style="width:auto;padding:10px 20px;">Apply</button>
+
+                    @if ($isProfessionalPurchase ?? false)
+                        <div class="professional-points-box mt-3">
+                            <p class="mb-2">Available Points: <strong>{{ $availablePoints }}</strong></p>
+                            <div class="d-flex gap-2">
+                                <input class="amiy-checkout-input" id="professional_points" type="number"
+                                    min="1" max="{{ $availablePoints }}" value="{{ $pointsUsed ?: '' }}"
+                                    placeholder="Enter points">
+                                <button type="button" id="applyProfessionalPoints" class="amiy-pay-btn"
+                                    style="width:auto;padding:10px 20px;">Apply Points</button>
+                            </div>
+                            @if ($pointsUsed > 0)
+                                <button type="button" id="removeProfessionalPoints" class="btn btn-link px-0">
+                                    Remove applied points
+                                </button>
+                            @endif
+                            <p class="mb-0 mt-2 text-muted" id="professional-points-message">
+                                @if ($pointsUsed > 0)
+                                    {{ $pointsUsed }} points applied.
+                                @endif
+                            </p>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="amiy-summary">
 
                     <div class="amiy-summary-row">
                         <span>Subtotal</span>
-                        <span>${{ number_format($cartTotal, 2) }}</span>
+                        <span>${{ number_format($subtotal ?? $cartTotal, 2) }}</span>
                     </div>
 
                     <div class="amiy-summary-row">
@@ -144,7 +167,7 @@
                         <span>Calculated at next step</span>
                     </div>
 
-                    @if ($isShared)
+                    @if (($isShared ?? false) || ($isProfessionalPurchase ?? false))
                         <div class="amiy-summary-row">
                             <span>Discount</span>
                             <span>- $<span id="discount_amount">{{ number_format($discount, 2) }}</span></span>
@@ -225,6 +248,60 @@
 
         });
     </script>
+    @if ($isProfessionalPurchase ?? false)
+        <script>
+            $('#applyProfessionalPoints').click(function() {
+                const points = Number($('#professional_points').val());
+                const message = $('#professional-points-message');
+
+                if (!Number.isInteger(points) || points < 1) {
+                    message.text('Enter a valid points amount.');
+                    return;
+                }
+
+                const button = $(this);
+                button.prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('professional.checkout.points') }}",
+                    type: 'POST',
+                    data: {
+                        points: points,
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function() {
+                        window.location.reload();
+                    },
+                    error: function(xhr) {
+                        message.text(xhr.responseJSON?.message || 'Unable to apply points.');
+                        button.prop('disabled', false);
+                    }
+                });
+            });
+
+            $('#removeProfessionalPoints').click(function() {
+                const button = $(this);
+                button.prop('disabled', true);
+
+                $.ajax({
+                    url: "{{ route('professional.checkout.points.remove') }}",
+                    type: 'DELETE',
+                    data: {
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function() {
+                        window.location.reload();
+                    },
+                    error: function(xhr) {
+                        $('#professional-points-message').text(
+                            xhr.responseJSON?.message || 'Unable to remove points.'
+                        );
+                        button.prop('disabled', false);
+                    }
+                });
+            });
+        </script>
+    @endif
     <script>
         const stripe = Stripe("{{ config('services.stripe.key') }}");
 
@@ -262,45 +339,41 @@
     <script>
         document.getElementById('payBtn').addEventListener('click', async function() {
 
-            const {
-                error,
-                paymentIntent
-            } = await stripe.confirmPayment({
+            const message = document.getElementById('payment-message');
+            const button = this;
+            message.innerText = '';
+            button.disabled = true;
+            button.innerText = 'Processing...';
+
+            const result = await stripe.confirmPayment({
                 elements,
-                confirmParams: {
-                    return_url: window.location.origin + "/payment-success"
-                }
+                redirect: 'if_required'
             });
 
-            if (error) {
-                document.getElementById('payment-message').innerText = error.message;
+            if (result.error) {
+                message.innerText = result.error.message;
+                button.disabled = false;
+                button.innerText = 'Pay now';
+                return;
             }
-        });
-    </script>
-    <script>
-        const {
-            paymentIntent,
-            error
-        } = await stripe.confirmPayment({
-            elements,
-            redirect: "if_required"
-        });
 
-        if (paymentIntent) {
+            const paymentIntent = result.paymentIntent;
 
-            // submit your form with payment_intent_id
+            if (!paymentIntent || paymentIntent.status !== 'succeeded') {
+                message.innerText = 'Payment was not completed.';
+                button.disabled = false;
+                button.innerText = 'Pay now';
+                return;
+            }
 
-            let form = document.querySelector("form");
-
-            let input = document.createElement("input");
-            input.type = "hidden";
-            input.name = "payment_intent_id";
+            const form = document.querySelector('form');
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'payment_intent_id';
             input.value = paymentIntent.id;
-
             form.appendChild(input);
-
             form.submit();
-        }
+        });
     </script>
 @endsection
 

@@ -135,6 +135,13 @@
                                             </div>
 
                                             <div class="col-md-4 mb-2">
+                                                <label>Professional Price</label>
+                                                <input type="number" name="variants[0][professional_price]" class="form-control"
+                                                    step="0.01" min="0">
+                                                <small class="text-muted">Leave blank for automatic 20% off.</small>
+                                            </div>
+
+                                            <div class="col-md-4 mb-2">
                                                 <label>Stock</label>
                                                 <input type="number" name="variants[0][stock]" class="form-control">
                                             </div>
@@ -509,6 +516,16 @@
                         name="variants[${variantIndex}][compare_price]"
                         class="form-control"
                         step="0.01">
+                </div>
+
+                <div class="col-md-4 mb-2">
+                    <label>Professional Price</label>
+                    <input type="number"
+                        name="variants[${variantIndex}][professional_price]"
+                        class="form-control"
+                        step="0.01"
+                        min="0">
+                    <small class="text-muted">Blank uses automatic 20% off.</small>
                 </div>
 
                 <div class="col-md-4 mb-2">

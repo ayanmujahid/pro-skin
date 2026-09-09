@@ -22,6 +22,12 @@ class SharedCart extends Model
         'paid_at'
     ];
 
+    protected $casts = [
+        'is_locked' => 'boolean',
+        'is_paid' => 'boolean',
+        'paid_at' => 'datetime',
+    ];
+
     public function items()
     {
         return $this->hasMany(SharedCartItem::class);
@@ -30,5 +36,10 @@ class SharedCart extends Model
     public function professional()
     {
         return $this->belongsTo(User::class, 'professional_id');
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
     }
 }

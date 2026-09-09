@@ -391,19 +391,29 @@
             <div class="row g-4">
 
                 <!-- Blog Card 1 -->
-                <div class="col-lg-4 col-md-6">
-                    <div class="blog-section-card">
-                        <img src="assets/images/blog-1.webp" class="img-fluid" alt="">
-                        <div class="blog-section-overlay">
-                            <h4>The best color awaits your beautiful hair</h4>
-                            <p>Urna id sociis natoque penatibus et...</p>
-                            <a href="#">Read More →</a>
+                @forelse ($blogs as $blog)
+                    <div class="col-lg-4 col-md-6">
+                        <div class="blog-section-card">
+
+                            <img src="{{ $blog->featuredImage ? asset('storage/' . $blog->featuredImage->url) : asset('assets/images/blog-1.webp') }}"
+                                class="img-fluid" alt="{{ $blog->title }}">
+
+                            <div class="blog-section-overlay">
+                                <h4>{{ $blog->title }}</h4>
+                                <p>{{ $blog->excerpt }}</p>
+                                <a href="{{ route('blog.show', ['blog' => $blog]) }}">
+                                    Read More →
+                                </a>
+                            </div>
+
                         </div>
                     </div>
-                </div>
+                @empty
+                    <p>No blogs available.</p>
+                @endforelse
 
                 <!-- Blog Card 2 -->
-                <div class="col-lg-4 col-md-6">
+                {{-- <div class="col-lg-4 col-md-6">
                     <div class="blog-section-card">
                         <img src="assets/images/blog-2.webp" class="img-fluid" alt="">
                         <div class="blog-section-overlay">
@@ -424,7 +434,7 @@
                             <a href="#">Read More →</a>
                         </div>
                     </div>
-                </div>
+                </div> --}}
 
             </div>
         </div>

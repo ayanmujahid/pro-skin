@@ -80,14 +80,13 @@ class IndexController extends Controller
     }
 
     public function blogs()
-    {
-        $blogs = Blog::published()
-            ->with('featuredImage')
-            ->latest('published_at')
-            ->paginate(9);
+{
+    $blogs = Blog::with('featuredImage')
+        ->latest()
+        ->paginate(9);
 
-        return view('blogs', compact('blogs'))->with('title', 'Blogs');
-    }
+    return view('blogs', compact('blogs'))->with('title', 'Blogs');
+}
 
     public function blog(Blog $blog)
     {

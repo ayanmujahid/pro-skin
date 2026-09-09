@@ -36,7 +36,7 @@
             </div>
             <div class="utility-nav-group">
                 <a href="javascript:void(0)" class="openSearch">SEARCH</a>
-                <a href="{{ Auth::check() ? route('index') : route('login') }}">MY ACCOUNT</a>
+                <a href="{{ Auth::check() ? (Auth::user()->isProfessional() && (int) Auth::user()->verified_status === 1 ? route('professional.account') : route('index')) : route('login') }}">MY ACCOUNT</a>
                 <a href="{{ route('wishlist') }}">WISHLIST</a>
                 <a href="javascript:void(0)" class="openCart">CART</a>
             </div>
@@ -80,17 +80,17 @@
             <div class="collapse navbar-collapse w-100" id="mainNav">
                 <ul class="navbar-nav mx-auto">
                     <li class="nav-item"><a class="nav-link" href="{{ route('index') }}">HOME</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('shop') }}">SHOP</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('professional.shop') }}">SHOP</a></li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="shopByCategoryDropdown"
+                        <a class="nav-link dropdown-toggle" href="{{ route('professional.shop') }}" id="shopByCategoryDropdown"
                             data-bs-toggle="dropdown" aria-expanded="false">
                             SHOP BY CATEGORY
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="shopByCategoryDropdown">
                             @foreach ($navigationCategories as $category)
                                 <li>
-                                    <a class="dropdown-item" href="{{ route('shop', ['slug' => $category->slug]) }}">
+                                    <a class="dropdown-item" href="{{ route('professional.shop', ['slug' => $category->slug]) }}">
                                         {{ $category->name }}
                                     </a>
                                 </li>
@@ -99,15 +99,15 @@
                     </li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="{{ route('shop') }}" id="collectionsDropdown"
+                        <a class="nav-link dropdown-toggle" href="{{ route('professional.shop') }}" id="collectionsDropdown"
                             data-bs-toggle="dropdown" aria-expanded="false">
                             COLLECTIONS
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="collectionsDropdown">
-                            <li><a class="dropdown-item" href="{{ route('shop', ['search' => 'brows lashes']) }}">BROWS &amp; LASHES</a></li>
-                            <li><a class="dropdown-item" href="{{ route('shop', ['search' => 'waxing']) }}">WAXING</a></li>
-                            <li><a class="dropdown-item" href="{{ route('shop', ['deals' => 1]) }}">DEALS</a></li>
-                            <li><a class="dropdown-item" href="{{ route('shop', ['new_arrivals' => 1]) }}">NEW ARRIVALS</a></li>
+                            <li><a class="dropdown-item" href="{{ route('professional.shop', ['search' => 'brows lashes']) }}">BROWS &amp; LASHES</a></li>
+                            <li><a class="dropdown-item" href="{{ route('professional.shop', ['search' => 'waxing']) }}">WAXING</a></li>
+                            <li><a class="dropdown-item" href="{{ route('professional.shop', ['deals' => 1]) }}">DEALS</a></li>
+                            <li><a class="dropdown-item" href="{{ route('professional.shop', ['new_arrivals' => 1]) }}">NEW ARRIVALS</a></li>
                         </ul>
                     </li>
 
@@ -120,7 +120,7 @@
                         <ul class="dropdown-menu">
                             @foreach ($brands as $brand)
                                 <li><a class="dropdown-item"
-                                        href="{{ route('shop', ['brand' => $brand->slug]) }}">{{ $brand->name }}</a>
+                                        href="{{ route('professional.shop', ['brand' => $brand->slug]) }}">{{ $brand->name }}</a>
                                 </li>
                             @endforeach
 
@@ -159,14 +159,14 @@
             <!-- Desktop Right Icons -->
             <div class="header-icons d-none d-lg-flex align-items-center gap-3">
                 <div class="dropdown">
-                    <a href="{{ Auth::check() ? route('index') : route('login') }}"
+                    <a href="{{ Auth::check() ? (Auth::user()->isProfessional() && (int) Auth::user()->verified_status === 1 ? route('professional.account') : route('index')) : route('login') }}"
                         class="text-dark dropdown-toggle account-toggle" id="accountDropdown" data-bs-toggle="dropdown"
                         aria-expanded="false" aria-label="My Account">
                         <i class="fa-regular fa-user"></i>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end account-menu" aria-labelledby="accountDropdown">
                         @if (Auth::check())
-                            <li><a class="dropdown-item" href="{{ route('index') }}">My Account</a></li>
+                            <li><a class="dropdown-item" href="{{ Auth::user()->isProfessional() && (int) Auth::user()->verified_status === 1 ? route('professional.account') : route('index') }}">My Account</a></li>
                             <li><a class="dropdown-item" href="{{ route('logout') }}">Log Out</a></li>
                         @else
                             <li><a class="dropdown-item" href="{{ route('login') }}">Log In</a></li>

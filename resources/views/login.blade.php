@@ -19,7 +19,7 @@
         <button type="submit">Sign In</button>
 
         <div class="account-links">
-            <a href="#">Forgot your password?</a>
+            <a href="{{ route('password.request') }}">Forgot your password?</a>
             {{-- <a href="{{ route('signup') }}">Create account</a> --}}
             <a href="https://v1-skincarefactory.designatrix.com/">Return to Store</a>
         </div>

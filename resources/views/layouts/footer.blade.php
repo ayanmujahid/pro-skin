@@ -31,13 +31,11 @@
                         <div class="link-group">
                             <h6>Learn</h6>
                             <ul>
-                                <li><a href="#">About</a></li>
-                                <li><a href="#">Faq</a></li>
-                                <li><a href="#">Blog</a></li>
-                                <li><a href="#">Contact</a></li>
-                                <li><a href="#">Business FAQs</a></li>
-                                <li><a href="#">Reviews</a></li>
-                                <li><a href="#">Affiliate Application</a></li>
+                                <li><a href="{{ route('aboutUs') }}">About</a></li>
+                                <li><a href="{{ route('faqs') }}">Faq</a></li>
+                                <li><a href="{{ route('blogs') }}">Blog</a></li>
+                                <li><a href="{{ route('contactUs') }}">Contact</a></li>
+                                <li><a href="{{ route('testimonials') }}">Reviews</a></li>
                             </ul>
                         </div>
                     </div>
@@ -45,13 +43,11 @@
                         <div class="link-group">
                             <h6>Help</h6>
                             <ul>
-                                <li><a href="#">Return Policy</a></li>
-                                <li><a href="#">Privacy Policy</a></li>
-                                <li><a href="#">Shipping Policy</a></li>
-                                <li><a href="#">Terms of Service</a></li>
-                                <li><a href="#">Accessibility</a></li>
-                                <li><a href="#">Account Login</a></li>
-                                <li><a href="#">Product How-To's</a></li>
+                                <li><a href="{{ route('returnPolicy') }}">Return Policy</a></li>
+                                <li><a href="{{ route('privacyPolicy') }}">Privacy Policy</a></li>
+                                <li><a href="{{ route('shippingPolicy') }}">Shipping Policy</a></li>
+                                <li><a href="{{ route('termsAndConditions') }}">Terms of Service</a></li>
+                                <li><a href="{{ route('login') }}">Account Login</a></li>
                             </ul>
                         </div>
                     </div>
@@ -59,27 +55,10 @@
                         <div class="link-group">
                             <h6>Shop</h6>
                             <ul>
-                                <li><a href="#">Skincare</a></li>
-                                <li><a href="#">Beauty</a></li>
-                                <li><a href="#">Wellness</a></li>
-                                <li><a href="#">Bundles</a></li>
-                                <li><a href="#">Bundle Builder</a></li>
-                                <li><a href="#">Gift Cards</a></li>
-                                <li><a href="#">Skin Quiz</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <div class="link-group">
-                            <h6>Social</h6>
-                            <ul>
-                                <li><a href="#">Instagram</a></li>
-                                <li><a href="#">Facebook</a></li>
-                                <li><a href="#">Twitter</a></li>
-                                <li><a href="#">Tiktok</a></li>
-                                <li><a href="#">YouTube</a></li>
-                                <li><a href="#">Pinterest</a></li>
-                                <li><a href="#">Join our texts</a></li>
+                                <li><a href="{{ route('shop', ['slug' => 'skincare']) }}">Skincare</a></li>
+                                <li><a href="{{ route('shop', ['slug' => 'beauty']) }}">Beauty</a></li>
+                                <li><a href="{{ route('shop', ['slug' => 'wellness']) }}">Wellness</a></li>
+                                <li><a href="{{ route('shop', ['slug' => 'bundles']) }}">Bundles</a></li>
                             </ul>
                         </div>
                     </div>

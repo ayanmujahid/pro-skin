@@ -33,6 +33,11 @@ class Order extends Model
         'is_shared_cart',
     ];
 
+    protected $casts = [
+        'is_shared_cart' => 'boolean',
+        'paid_at' => 'datetime',
+    ];
+
     public function items()
     {
         return $this->hasMany(OrderItem::class);
@@ -46,5 +51,10 @@ class Order extends Model
 public function professional()
 {
     return $this->belongsTo(User::class, 'professional_id');
+}
+
+public function sharedCart()
+{
+    return $this->belongsTo(SharedCart::class);
 }
 }

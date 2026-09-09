@@ -435,7 +435,7 @@ function loadCartPage() {
                 `;
             });
 
-            if (res.status === 'locked') {
+            if (res.status !== 'active') {
 
                 $('.apply-points-btn').prop('disabled', true);
 
@@ -446,6 +446,19 @@ function loadCartPage() {
                 $('#generate-link-btn')
                     .prop('disabled', true)
                     .text('Cart Locked');
+
+                $('#self-checkout-link').addClass('d-none');
+                $('#shared-link-container')
+                  .removeClass('d-none')
+                  .html(res.share_link
+                    ? `<a href="${res.share_link}" target="_blank" rel="noopener">Open client share link</a>`
+                    : 'Shared link already generated.');
+              } else {
+                $('#generate-link-btn')
+                  .prop('disabled', false)
+                  .text('Generate Share Link');
+                $('#self-checkout-link').removeClass('d-none');
+                $('#shared-link-container').addClass('d-none').empty();
             }
 
             let discountAmount =
@@ -700,6 +713,39 @@ $(document).ready(function () {
 
 });
 
+$(document).on('click', '.remove-cart-item', function () {
+
+  const button = $(this);
+  const variantId = parseInt(button.closest('.cart-item').data('variant-id'), 10);
+
+  if (window.CART_MODE !== 'professional' || !Number.isInteger(variantId) || variantId < 1) {
+    return;
+  }
+
+  button.prop('disabled', true);
+
+  $.ajax({
+    url: window.professionalCartRemoveUrl || '/professional/cart/remove',
+    method: 'POST',
+    data: {
+      variant_id: variantId,
+      _token: $('meta[name="csrf-token"]').attr('content')
+    },
+    success: function () {
+      loadProfessionalCart();
+      loadCartPage();
+    },
+    error: function (xhr) {
+      button.prop('disabled', false);
+      Swal.fire({
+        icon: 'error',
+        title: 'Unable to remove item',
+        text: xhr.responseJSON?.message || 'Please try again.'
+      });
+    }
+  });
+});
+
 
 
 // professional updating cart
@@ -740,7 +786,7 @@ $(document).on('click', '.remove-item', function () {
 
   let id = $(this).data('id');
 
-  $.post('/professional/cart/remove', {
+  $.post(window.professionalCartRemoveUrl || '/professional/cart/remove', {
     variant_id: id,
     _token: $('meta[name="csrf-token"]').attr('content')
   }, function () {
@@ -760,55 +806,9 @@ function loadPoints() {
 
 loadPoints();
 
-$(document).on('click', '.apply-points-btn', function () {
-
-  let points = $('#use-points').val();
-
-  $.ajax({
-    url: '/professional/apply-points',
-    type: 'POST',
-    data: {
-      points: points,
-      _token: $('meta[name="csrf-token"]').attr('content')
-    },
-    success: function (res) {
-
-      Swal.fire({
-        icon: 'success',
-        title: 'Success',
-        text: res.message
-      });
-
-      loadCartPage();
-      loadPoints();
-    },
-    error: function (xhr) {
-
-      Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: xhr.responseJSON.message
-      });
-
-    }
-  });
-
-});
-
-$(document).on('click', '.remove-points-btn', function () {
-
-  $.post('/professional/remove-points', {
-    _token: $('meta[name="csrf-token"]').attr('content')
-  }, function () {
-    loadCartPage();
-    loadPoints();
-  });
-
-});
-
 $(document).on('click', '#generate-link-btn', function () {
 
-  $.post('/professional/generate-link', {
+  $.post(window.professionalGenerateLinkUrl || '/professional/generate-link', {
     _token: $('meta[name="csrf-token"]').attr('content')
   }, function (res) {
 
@@ -826,6 +826,8 @@ $(document).on('click', '#generate-link-btn', function () {
       title: 'Link Generated',
       html: `<a href="${res.link}" target="_blank">${res.link}</a>`
     });
+
+    loadCartPage();
 
   });
 

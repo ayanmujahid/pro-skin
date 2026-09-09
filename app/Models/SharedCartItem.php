@@ -11,7 +11,17 @@ class SharedCartItem extends Model
     protected $fillable = [
         'shared_cart_id',
         'variant_id',
-        'quantity'
+        'quantity',
+        'status',
+        'is_paid',
+        'order_id',
+        'payment_intent_id',
+        'paid_at',
+    ];
+
+    protected $casts = [
+        'is_paid' => 'boolean',
+        'paid_at' => 'datetime',
     ];
 
     public function cart()
@@ -22,5 +32,10 @@ class SharedCartItem extends Model
     public function variant()
     {
         return $this->belongsTo(ProductVariant::class, 'variant_id');
+    }
+
+    public function order()
+    {
+        return $this->belongsTo(Order::class);
     }
 }

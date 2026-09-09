@@ -13,6 +13,7 @@ class ProductVariant extends Model
         'product_id',
         'sku',
         'price',
+        'professional_price',
         'compare_price',
         'stock',
         'is_active',
@@ -24,6 +25,7 @@ class ProductVariant extends Model
 
     protected $casts = [
         'price' => 'decimal:2',
+        'professional_price' => 'decimal:2',
         'discounted_price' => 'decimal:2',
         'stock' => 'integer',
     ];
@@ -49,6 +51,11 @@ class ProductVariant extends Model
     public function getFinalPrice(): float
     {
         return $this->discounted_price ?? $this->price;
+    }
+
+    public function getProfessionalPrice(): float
+    {
+        return (float) ($this->professional_price ?? ((float) $this->price * 0.80));
     }
     public function attributes()
     {

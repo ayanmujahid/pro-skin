@@ -2,7 +2,7 @@
     <div class="col-lg-4 col-md-6">
         <article class="blog-section-card">
             @if ($blog->featuredImage)
-                <img src="{{ asset('storage/' . $blog->featuredImage->url) }}" class="img-fluid" alt="{{ $blog->title }}" loading="lazy">
+                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($blog->featuredImage->url) }}" class="img-fluid" alt="{{ $blog->title }}" loading="lazy">
             @else
                 <img src="{{ asset('assets/images/blog-1.webp') }}" class="img-fluid" alt="{{ $blog->title }}" loading="lazy">
             @endif

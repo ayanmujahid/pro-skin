@@ -33,10 +33,144 @@ class ProfessionalCartController extends Controller
     public function index()
     {
         $points = PointsHelper::balance(auth()->id());
+        $carts = SharedCart::where('professional_id', auth()->id())
+            ->where('status', '!=', 'archived')
+            ->withCount(['items as active_items_count' => function ($query) {
+                $query->where('is_paid', false);
+            }])
+            ->latest('id')
+            ->get();
+        $cart = $carts->firstWhere('status', 'active') ?: $carts->first();
 
         return view('professionals.cart', [
-            'cartMode' => 'professional'
+            'cartMode' => 'professional',
+            'cartStatus' => $cart?->status,
+            'shareLink' => $cart?->share_link,
+            'carts' => $carts,
         ], compact('points'));
+    }
+
+    public function createCart()
+    {
+        $cart = SharedCart::create([
+            'professional_id' => auth()->id(),
+            'token' => (string) Str::uuid(),
+            'status' => 'active',
+            'points_used' => 0,
+            'discount_percent' => 0,
+        ]);
+
+        return redirect()
+            ->route('professional.cart')
+            ->with('notify_success', 'New cart created.');
+    }
+
+    public function archiveCart(SharedCart $cart)
+    {
+        abort_unless($cart->professional_id === auth()->id(), 403);
+
+        if ($cart->status === 'active') {
+            return back()->with('notify_error', 'An active cart cannot be archived.');
+        }
+
+        $cart->update(['status' => 'archived']);
+
+        return redirect()
+            ->route('professional.cart')
+            ->with('notify_success', 'Cart archived.');
+    }
+
+    public function checkout()
+    {
+        $cart = SharedCart::with('items.variant.product.mainImage')
+            ->where('professional_id', auth()->id())
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        $subtotal = 0;
+        $items = [];
+
+        foreach ($cart->items as $item) {
+            $variant = $item->variant;
+
+            if (!$variant || !$variant->product) {
+                continue;
+            }
+
+            $price = $variant->getProfessionalPrice();
+            $subtotal += $price * $item->quantity;
+
+            $items[] = [
+                'name' => $variant->product->name,
+                'image' => $variant->product->mainImage
+                    ? asset('storage/' . $variant->product->mainImage->url)
+                    : null,
+                'price' => $price,
+                'quantity' => $item->quantity,
+                'color' => $variant->color ?? null,
+                'size' => $variant->size ?? null,
+            ];
+        }
+
+        $discount = PointsDiscountHelper::calculateDiscountAmount($subtotal, $cart->points_used);
+
+        return view('checkout', [
+            'cart' => $items,
+            'subtotal' => $subtotal,
+            'cartTotal' => PointsDiscountHelper::calculateFinalTotal($subtotal, $cart->points_used),
+            'discount' => $discount,
+            'isShared' => false,
+            'isProfessionalPurchase' => true,
+            'checkoutAction' => route('professional.checkout.store'),
+            'availablePoints' => PointsHelper::balance(auth()->id()),
+            'pointsUsed' => (int) $cart->points_used,
+        ]);
+    }
+
+    public function applyCheckoutPoints(Request $request)
+    {
+        $request->validate([
+            'points' => 'required|integer|min:1',
+        ]);
+
+        $cart = SharedCart::where('professional_id', auth()->id())
+            ->where('status', 'active')
+            ->latest('id')
+            ->firstOrFail();
+
+        $available = PointsHelper::balance(auth()->id());
+
+        if ($request->integer('points') > $available) {
+            return response()->json([
+                'message' => 'Not enough points.',
+            ], 422);
+        }
+
+        $points = $request->integer('points');
+        $cart->update([
+            'points_used' => $points,
+            'discount_percent' => PointsDiscountHelper::calculateDiscountPercent($points),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'points' => $points,
+            'discount_percent' => PointsDiscountHelper::calculateDiscountPercent($points),
+        ]);
+    }
+
+    public function removeCheckoutPoints()
+    {
+        $cart = SharedCart::where('professional_id', auth()->id())
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        $cart->update([
+            'points_used' => 0,
+            'discount_percent' => 0,
+        ]);
+
+        return response()->json(['status' => 'success']);
     }
 
     public function pointsBalance()
@@ -46,86 +180,13 @@ class ProfessionalCartController extends Controller
         ]);
     }
 
-    // âœ… Apply Points (Voucher)
-    public function applyPoints(Request $request)
-    {
-        $request->validate([
-            'points' => 'required|integer|min:1'
-        ]);
-
-        $sharedCart = SharedCart::where('professional_id', auth()->id())
-            ->whereIn('status', ['active', 'locked'])
-            ->firstOrFail();
-
-        if ($sharedCart->status === 'locked') {
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Cart is locked'
-            ], 403);
-        }
-
-        $available = PointsHelper::balance(auth()->id());
-
-        if ($request->points > $available) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Not enough points'
-            ], 422);
-        }
-
-        $points = $request->points;
-
-        // ðŸ”¥ discount logic (10% cap)
-        $discountPercent = PointsDiscountHelper::calculateDiscountPercent($points);
-
-        // ðŸ’¾ update DB
-        $sharedCart->update([
-            'points_used' => $points,
-            'discount_percent' => $discountPercent
-        ]);
-
-
-
-        return response()->json([
-            'status' => 'success',
-            'points' => $points,
-            'discount_percent' => $discountPercent
-        ]);
-    }
-
-
-    // âœ… Remove Points
-    public function removePoints()
-    {
-        $sharedCart = SharedCart::where('professional_id', auth()->id())
-            ->where('status', 'active')
-            ->firstOrFail();
-
-        if ($sharedCart->status === 'locked') {
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Cart is locked'
-            ], 403);
-        }
-
-        $sharedCart->update([
-            'points_used' => 0,
-            'discount_percent' => 0
-        ]);
-
-        return response()->json([
-            'status' => 'success'
-        ]);
-    }
-
     // âœ… Generate Link
     public function generateLink(Request $request)
     {
         $cart = SharedCart::with('items.variant')
             ->where('professional_id', auth()->id())
             ->where('status', 'active')
+            ->latest('id')
             ->first();
 
         if (!$cart || $cart->items->count() == 0) {
@@ -138,34 +199,18 @@ class ProfessionalCartController extends Controller
 
         $pointsUsed = $cart->points_used;
 
-        $discountPercent =
-            PointsDiscountHelper::calculateDiscountPercent($pointsUsed);
-
         $total = 0;
 
         foreach ($cart->items as $item) {
 
-            $price = $item->variant->discounted_price
-                ?? $item->variant->price;
+            $price = $item->variant->price;
 
             $total += $price * $item->quantity;
         }
 
-        $discountAmount =
-            PointsDiscountHelper::calculateDiscountAmount(
-                $total,
-                $pointsUsed
-            );
-
-        $finalTotal =
-            PointsDiscountHelper::calculateFinalTotal(
-                $total,
-                $pointsUsed
-            );
-
         $cart->update([
-            'discount_percent' => $discountPercent,
-            'points_used' => $pointsUsed,
+            'discount_percent' => 0,
+            'points_used' => 0,
             'status' => 'locked',
             'locked_at' => now()
         ]);
@@ -180,8 +225,8 @@ class ProfessionalCartController extends Controller
             'status' => 'success',
             'link' => $link,
             'cart_id' => $cart->id,
-            'discount_amount' => $discountAmount,
-            'final_total' => $finalTotal
+            'discount_amount' => 0,
+            'final_total' => $total
         ]);
     }
 
@@ -194,15 +239,20 @@ class ProfessionalCartController extends Controller
 
         $user = auth()->user();
 
-        $cart = SharedCart::firstOrCreate(
-            [
+        $cart = SharedCart::where('professional_id', $user->id)
+            ->where('status', 'active')
+            ->latest('id')
+            ->first();
+
+        if (!$cart) {
+            $cart = SharedCart::create([
                 'professional_id' => $user->id,
-                'status' => 'active'
-            ],
-            [
-                'token' => Str::uuid()
-            ]
-        );
+                'token' => (string) Str::uuid(),
+                'status' => 'active',
+                'points_used' => 0,
+                'discount_percent' => 0,
+            ]);
+        }
 
         $item = SharedCartItem::where('shared_cart_id', $cart->id)
             ->where('variant_id', $request->variant_id)
@@ -236,10 +286,15 @@ class ProfessionalCartController extends Controller
     public function current()
     {
         $cart = SharedCart::with([
-            'items.variant.product.mainImage'
+            'items' => function ($query) {
+                $query->where('is_paid', false)
+                    ->with('variant.product.mainImage');
+            }
         ])
             ->where('professional_id', auth()->id())
             ->whereIn('status', ['active', 'locked'])
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->latest('id')
             ->first();
 
         if (!$cart) {
@@ -265,8 +320,7 @@ class ProfessionalCartController extends Controller
 
             $product = $variant->product;
 
-            $price = $variant->discounted_price
-                ?? $variant->price;
+            $price = $variant->getProfessionalPrice();
 
             return [
                 'variant_id' => $variant->id,
@@ -320,6 +374,7 @@ class ProfessionalCartController extends Controller
             'cart_total' => round($finalTotal, 2),
 
             'points_used' => $cart->points_used,
+            'share_link' => $cart->share_link,
 
             'status' => $cart->status,
         ]);
@@ -329,8 +384,12 @@ class ProfessionalCartController extends Controller
     {
         $cart = SharedCart::where('professional_id', auth()->id())
             ->where('status', 'active')
+            ->latest('id')
             ->with([
-                'items.variant.product.mainImage'
+                'items' => function ($query) {
+                    $query->where('is_paid', false)
+                        ->with('variant.product.mainImage');
+                }
             ])
             ->first();
 
@@ -349,7 +408,7 @@ class ProfessionalCartController extends Controller
             return [
                 'variant_id' => $variant->id,
                 'name' => $product->name,
-                'price' => floatval($variant->discounted_price ?? $variant->price),
+                'price' => $variant->getProfessionalPrice(),
                 'quantity' => $item->quantity,
                 'image' => $product->mainImage
                     ? asset('storage/' . $product->mainImage->url)
@@ -392,7 +451,7 @@ class ProfessionalCartController extends Controller
     ]);
 
     $cart = SharedCart::where('professional_id', auth()->id())
-        ->where('status', 'active')
+        ->whereIn('status', ['active', 'locked'])
         ->first();
 
     if (!$cart) {
@@ -400,6 +459,13 @@ class ProfessionalCartController extends Controller
             'status' => 'error',
             'message' => 'Active cart not found.'
         ], 404);
+    }
+
+    if ($cart->status !== 'active') {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'This cart is locked and cannot be changed.'
+        ], 409);
     }
 
     $deleted = SharedCartItem::where('shared_cart_id', $cart->id)
@@ -424,7 +490,7 @@ class ProfessionalCartController extends Controller
         // Load cart safely (no unexpected 404 crash)
         $cart = SharedCart::with('items.variant.product.mainImage')
             ->where('token', $token)
-            ->whereIn('status', ['active', 'locked']) // allow both states
+            ->where('status', 'locked')
             ->first();
 
         // If cart not found
@@ -446,7 +512,7 @@ class ProfessionalCartController extends Controller
 
             $product = $variant->product;
 
-            $price = $variant->discounted_price ?? $variant->price;
+            $price = $variant->price;
 
             $subtotal += $price * $item->quantity;
 
@@ -463,8 +529,8 @@ class ProfessionalCartController extends Controller
         }
 
         // Discount calculation (safe float handling)
-        $discount = ($subtotal * ($cart->discount_percent ?? 0)) / 100;
-        $total = max(0, $subtotal - $discount);
+        $discount = 0;
+        $total = $subtotal;
 
         return view('cart.share-checkout', [
             'cart' => $items,
@@ -483,13 +549,14 @@ class ProfessionalCartController extends Controller
 
         $cart = SharedCart::with('items.variant.product.mainImage')
             ->where('token', $token)
+            ->where('status', 'locked')
             ->firstOrFail();
 
         $subtotal = 0;
 
         $items = $cart->items->map(function ($item) use (&$subtotal) {
 
-            $price = $item->variant->discounted_price ?? $item->variant->price;
+            $price = $item->variant->price;
             $line = $price * $item->quantity;
 
             $subtotal += $line;
@@ -506,8 +573,8 @@ class ProfessionalCartController extends Controller
             ];
         });
 
-        $discount = ($subtotal * $cart->discount_percent) / 100;
-        $total = $subtotal - $discount;
+        $discount = 0;
+        $total = $subtotal;
 
         return view('cart.share-cart', [
             'cart' => $items,

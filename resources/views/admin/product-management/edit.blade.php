@@ -128,6 +128,12 @@
                                                         value="{{ $variant->compare_price }}" class="form-control">
                                                 </div>
                                                 <div class="col-md-4">
+                                                    <label>Professional Price</label>
+                                                    <input type="number" name="variants[{{ $i }}][professional_price]"
+                                                        value="{{ $variant->professional_price }}" class="form-control" step="0.01" min="0">
+                                                    <small class="text-muted">Blank uses automatic 20% off.</small>
+                                                </div>
+                                                <div class="col-md-4">
                                                     <input type="number" name="variants[{{ $i }}][stock]"
                                                         value="{{ $variant->stock }}" class="form-control">
                                                 </div>

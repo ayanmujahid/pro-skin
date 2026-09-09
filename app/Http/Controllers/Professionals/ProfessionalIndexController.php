@@ -50,6 +50,8 @@ class ProfessionalIndexController extends Controller
 
     public function shop($slug = null, $subSlug = null, $brandSlug = null)
     {
+        $slug = $slug ?: request('slug');
+        $subSlug = $subSlug ?: request('subSlug');
         $subcats = ProductSubCategory::get();
         $brands = Brand::get();
 
@@ -112,6 +114,16 @@ class ProfessionalIndexController extends Controller
 
                 $productsQuery->where('brand_id', $brand->id);
             }
+        }
+
+        if (request()->boolean('deals')) {
+            $categoryName = 'Deals';
+            $productsQuery->whereHas('variants', function ($query) {
+                $query->whereNotNull('compare_price')
+                    ->whereColumn('compare_price', '>', 'price');
+            });
+        } elseif (request()->boolean('new_arrivals')) {
+            $categoryName = 'New Arrivals';
         }
 
         /*

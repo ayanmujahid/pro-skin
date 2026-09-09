@@ -13,7 +13,9 @@
         <div class="card">
             <div class="card-body">
                 @if ($blog->featuredImage)
-                    <img src="{{ asset('storage/' . $blog->featuredImage->url) }}" alt="{{ $blog->title }}" class="img-fluid rounded mb-4" style="max-height:420px; width:100%; object-fit:cover;">
+                    <img src="{{ $blog->featuredImage
+    ? asset('storage/' . $blog->featuredImage->url)
+    : asset('assets/images/blog-1.webp') }}" alt="{{ $blog->title }}" class="img-fluid rounded mb-4" style="max-height:420px; width:100%; object-fit:cover;">
                 @endif
                 <h1 class="h3">{{ $blog->title }}</h1>
                 <p class="text-muted">/{{ $blog->slug }} · {{ ucfirst($blog->status) }} · {{ optional($blog->published_at)->format('M d, Y H:i') ?: 'Not published' }}</p>

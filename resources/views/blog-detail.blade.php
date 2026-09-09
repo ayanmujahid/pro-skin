@@ -13,7 +13,9 @@
             @if ($blog->excerpt)<p class="ssf-blog-detail__excerpt">{{ $blog->excerpt }}</p>@endif
         </header>
         @if ($blog->featuredImage)
-            <img class="ssf-blog-detail__featured-image" src="{{ asset('storage/' . $blog->featuredImage->url) }}" alt="{{ $blog->title }}">
+            <img class="ssf-blog-detail__featured-image" src="{{ $blog->featuredImage
+    ? asset('storage/' . $blog->featuredImage->url)
+    : asset('assets/images/blog-1.webp') }}" alt="{{ $blog->title }}">
         @endif
         <article class="ssf-blog-detail__content">{!! $blog->content !!}</article>
     </div>
@@ -24,7 +26,7 @@
                 <div class="ssf-blog-detail__related-grid">
                     @foreach ($relatedBlogs as $relatedBlog)
                         <a class="ssf-blog-detail__related-card" href="{{ route('blog.show', $relatedBlog->slug) }}">
-                            @if ($relatedBlog->featuredImage)<img src="{{ asset('storage/' . $relatedBlog->featuredImage->url) }}" alt="{{ $relatedBlog->title }}">@endif
+                            @if ($relatedBlog->featuredImage)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($relatedBlog->featuredImage->url) }}" alt="{{ $relatedBlog->title }}">@endif
                             <span>{{ $relatedBlog->title }}</span>
                         </a>
                     @endforeach

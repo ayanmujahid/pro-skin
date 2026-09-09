@@ -21,7 +21,7 @@
         <button type="submit">Sign In</button>
 
         <div class="account-links">
-            <a href="#">Forgot your password?</a>
+            <a href="{{ route('password.request') }}">Forgot your password?</a>
             <a href="{{ route('professionalRegistration.form') }}">Create Professional Account</a>
             <a href="{{ route('index') }}">Return to Store</a>
         </div>

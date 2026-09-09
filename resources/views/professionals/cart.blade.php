@@ -16,6 +16,11 @@
 
                 <h2>Products</h2>
 
+                <form action="{{ route('professional.cart.create') }}" method="POST" class="mb-3">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-primary">+ Add New Cart</button>
+                </form>
+
                 <div id="cart-page-items" data-variant-id="${item.variant_id}"></div>
                 
 
@@ -52,23 +57,45 @@
 
                 <div class="professional-actions">
 
-                    <button class="btn btn-primary" id="generate-link-btn">
+                    @if (isset($carts) && $carts->isNotEmpty())
+                        <div class="cart-list mb-3">
+                            @foreach ($carts as $availableCart)
+                                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                    <span>
+                                        Cart #{{ $availableCart->id }}
+                                        <small class="text-muted">{{ ucfirst($availableCart->status) }}</small>
+                                    </span>
+                                    @if ($availableCart->status !== 'active')
+                                        <form action="{{ route('professional.cart.archive', $availableCart) }}" method="POST">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Archive</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <button class="btn btn-primary" id="generate-link-btn" @disabled(($cartStatus ?? null) !== 'active')>
                         Generate Share Link
                     </button>
+
+                    <a href="{{ route('professional.checkout') }}" id="self-checkout-link"
+                        class="btn btn-outline-primary {{ ($cartStatus ?? null) !== 'active' ? 'd-none' : '' }}">
+                        Buy for myself
+                    </a>
+
+                    <div id="shared-link-container" class="mt-2 {{ ($cartStatus ?? null) === 'locked' ? '' : 'd-none' }}">
+                        @if ($shareLink)
+                            <a href="{{ $shareLink }}" target="_blank" rel="noopener">Open client share link</a>
+                        @endif
+                    </div>
 
                     <div class="points-box">
 
                         <p>
                             Available Points: <strong id="available-points">0</strong>
-                        </p>
-
-                        <input type="number" id="use-points" placeholder="Enter points">
-
-                        <button class="apply-points-btn">Apply Points</button>
-                        <button class="remove-points-btn">Remove</button>
-
-                        <p>
-                            Discount: <strong id="discount-percent">0%</strong>
                         </p>
 
                     </div>
@@ -89,107 +116,8 @@
     </style>
 @endsection
 @section('js')
-    <script></script>
     <script>
-$(document).on('click', '.remove-cart-item', function () {
-
-    const button = $(this);
-
-    const cartItem = button.closest('.cart-item');
-
-    const variantId = parseInt(
-        cartItem.attr('data-variant-id'),
-        10
-    );
-
-    console.log('REMOVING VARIANT ID:', variantId);
-
-    if (isNaN(variantId) || variantId <= 0) {
-
-        Swal.fire({
-            icon: 'error',
-            title: 'Invalid Variant',
-            text: 'The product variant ID is missing or invalid.'
-        });
-
-        return;
-    }
-
-    Swal.fire({
-        title: 'Remove Item?',
-        text: 'Are you sure you want to remove this item from your cart?',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Yes, Remove',
-        cancelButtonText: 'Cancel',
-        reverseButtons: true
-    }).then(function (result) {
-
-        if (!result.isConfirmed) {
-            return;
-        }
-
-        button.prop('disabled', true);
-
-        $.ajax({
-
-            url: "{{ url('professional/cart/remove') }}",
-
-            type: "POST",
-
-            data: {
-                _token: "{{ csrf_token() }}",
-                variant_id: variantId
-            },
-
-            success: function (response) {
-
-                console.log('REMOVE RESPONSE:', response);
-
-                if (response.status === 'removed') {
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Removed!',
-                        text: 'Item removed from your cart.',
-                        timer: 1200,
-                        showConfirmButton: false
-                    });
-
-                    // Reload cart from database
-                    loadCartPage();
-
-                } else {
-
-                    button.prop('disabled', false);
-
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: response.message ||
-                            'Unable to remove item.'
-                    });
-                }
-            },
-
-            error: function (xhr) {
-
-                console.log('REMOVE ERROR:', xhr.responseText);
-
-                button.prop('disabled', false);
-
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: xhr.responseJSON?.message ||
-                        'Unable to remove item.'
-                });
-            }
-
-        });
-
-    });
-
-});
-</script>
+        window.professionalCartRemoveUrl = @json(route('professional.cart.remove'));
+        window.professionalGenerateLinkUrl = @json(route('professional.generate-link'));
+    </script>
 @endsection

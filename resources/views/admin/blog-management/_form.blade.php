@@ -51,7 +51,7 @@
             <div class="card-header">Featured Image</div>
             <div class="card-body">
                 @if ($blog->featuredImage)
-                    <img src="{{ asset('storage/' . $blog->featuredImage->url) }}" alt="{{ $blog->title }}" class="img-fluid rounded mb-3">
+                    <img src="{{ $blog->featuredImage ? asset('storage/' . $blog->featuredImage->url) : asset('assets/images/blog-1.webp') }}" alt="{{ $blog->title }}" class="img-fluid rounded mb-3">
                 @endif
                 <input type="file" name="featured_image" class="form-control" accept="image/jpeg,image/png,image/webp">
                 <small class="text-muted d-block mt-2">JPEG, PNG, or WebP up to 4 MB.</small>

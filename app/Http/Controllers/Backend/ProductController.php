@@ -103,6 +103,7 @@ class ProductController extends Controller
                 'brand_id' => 'required',
                 'variants' => 'required|array|min:1',
                 'variants.*.price' => 'required|numeric|min:0',
+                'variants.*.professional_price' => 'nullable|numeric|min:0',
             ]);
 
             Log::info('Validation passed');
@@ -140,6 +141,7 @@ class ProductController extends Controller
                     'product_id' => $product->id,
                     'sku' => $sku,
                     'price' => $variantData['price'],
+                    'professional_price' => $variantData['professional_price'] ?? null,
                     'compare_price' => $variantData['compare_price'] ?? null,
                     'stock' => $variantData['stock'] ?? 0,
                     'is_active' => 1,
@@ -245,6 +247,7 @@ class ProductController extends Controller
                 'brand_id' => 'required',
                 'variants' => 'required|array|min:1',
                 'variants.*.price' => 'required|numeric|min:0',
+                'variants.*.professional_price' => 'nullable|numeric|min:0',
             ]);
 
             Log::info('Validation passed');
@@ -286,6 +289,7 @@ class ProductController extends Controller
                     'product_id' => $product->id,
                     'sku' => $sku,
                     'price' => $variantData['price'],
+                    'professional_price' => $variantData['professional_price'] ?? null,
                     'compare_price' => $variantData['compare_price'] ?? null,
                     'stock' => $variantData['stock'] ?? 0,
                     'is_active' => 1,

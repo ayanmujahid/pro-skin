@@ -1,0 +1,5 @@
+@extends('professionals.account.layout')
+@section('account-title', 'Order #'.$order->id)
+@section('account-content')
+<section class="account-panel" style="margin-top:0"><div class="account-panel__heading"><h2>Order #{{ $order->id }}</h2><span class="account-badge account-badge--success">{{ ucfirst($order->status ?: 'paid') }}</span></div><p class="account-note">Placed {{ $order->created_at->format('F d, Y \a\t g:i A') }} · Payment {{ $order->payment_intent_id ?: 'Stripe' }}</p><div style="overflow:auto"><table class="account-table"><thead><tr><th>Product</th><th>Quantity</th><th>Price</th><th>Total</th></tr></thead><tbody>@foreach ($order->items as $item)<tr><td>{{ $item->variant?->product?->name ?: 'Product' }}</td><td>{{ $item->quantity }}</td><td>${{ number_format($item->price, 2) }}</td><td>${{ number_format($item->price * $item->quantity, 2) }}</td></tr>@endforeach</tbody></table></div><div class="account-panel__heading" style="margin-top:20px"><strong>Final amount</strong><strong>${{ number_format($order->total, 2) }}</strong></div></section>
+@endsection

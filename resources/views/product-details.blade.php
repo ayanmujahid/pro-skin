@@ -1720,4 +1720,7 @@
 
         });
     </script>
+     <script>
+        window.CART_MODE = "professional";
+    </script>
 @endsection

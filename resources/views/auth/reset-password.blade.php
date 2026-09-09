@@ -1,0 +1,5 @@
+@extends('layouts.main')
+@section('content')
+<section class="account account-page"><div class="account-heading"><p class="eyebrow">Secure access</p><h1>Reset password</h1><p>Choose a new password for your account.</p></div><form action="{{ route('password.update') }}" method="POST">@csrf @if(isset($errors) && $errors->any())<p class="text-danger">{{ $errors->first() }}</p>@endif<input type="hidden" name="token" value="{{ $token }}"><input type="email" name="email" value="{{ old('email', $email) }}" placeholder="Email" required><input type="password" name="password" placeholder="New password" required minlength="8"><input type="password" name="password_confirmation" placeholder="Confirm new password" required minlength="8"><button type="submit">Reset password</button><div class="account-links"><a href="{{ route('login') }}">Back to sign in</a></div></form></section>
+@endsection
+@section('css')<style>.account-page{flex-direction:column;gap:1rem;padding:4rem 1.5rem}.account-page .account-heading,.account-page form{width:min(100%,834px)}.account-page p{color:#70675e}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:11px}</style>@endsection
